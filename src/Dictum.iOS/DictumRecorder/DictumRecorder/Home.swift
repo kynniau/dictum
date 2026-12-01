@@ -300,13 +300,16 @@ struct HomeView: View {
         }
     }
 
-    /// Share and delete, with the same labels and the same delete confirmation as before.
+    /// Share (code-needed files only) and delete, with the same labels and the same delete confirmation as before.
     private func moreMenu(_ entry: LibraryEntry) -> some View {
         Menu {
-            ShareLink(item: entry.file.url) {
-                Label(PROPOSED_ShareRecording, systemImage: "square.and.arrow.up")
+            // A kept meeting's code was never shown: its file is sent from the meeting page, with a fresh code.
+            if TransferCodeVisibility.rowCanSendFile(saved: entry.saved) {
+                ShareLink(item: entry.file.url) {
+                    Label(PROPOSED_ShareRecording, systemImage: "square.and.arrow.up")
+                }
+                .accessibilityLabel(PROPOSED_ShareRecording)
             }
-            .accessibilityLabel(PROPOSED_ShareRecording)
             Button(role: .destructive) { pendingDelete = entry } label: {
                 Label(entry.saved ? PROPOSED_DeleteMeeting : PROPOSED_DeleteRecording, systemImage: "trash")
             }

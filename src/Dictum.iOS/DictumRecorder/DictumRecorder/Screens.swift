@@ -366,6 +366,8 @@ struct SealedView: View {
     let bundle: FinishedBundle
     let captureFailed: Bool
     var keepFailed = false
+    /// Settings → Keep meetings on this device, as it was when this meeting was recorded.
+    var keepChosen = false
     /// Built from the review when this screen is shown.
     let email: SummaryEmail
     let done: () -> Void
@@ -402,32 +404,52 @@ struct SealedView: View {
                 FactRow(PROPOSED_SizeLabel, value: size)
             }
 
-            DictumCard {
-                SectionHeader(PROPOSED_CodeLabel)
-                Text(bundle.transferCode)
-                    .font(.system(.title2, design: .monospaced).weight(.semibold))
+            if TransferCodeVisibility.showOnSeal(keepChosen: keepChosen, keepFailed: keepFailed) {
+                DictumCard {
+                    SectionHeader(PROPOSED_CodeLabel)
+                    Text(bundle.transferCode)
+                        .font(.system(.title2, design: .monospaced).weight(.semibold))
+                        .foregroundStyle(DictumTheme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                        .accessibilityLabel(PROPOSED_CodeLabel)
+                        // The words themselves: without a value VoiceOver read only the label, never the six words.
+                        .accessibilityValue(bundle.transferCode)
+                        .accessibilityIdentifier("sealed.code")
+                    Text(PROPOSED_CodeHint)
+                        .font(.callout)
+                        .foregroundStyle(DictumTheme.muted)
+                }
+
+                ShareLink(item: bundle.url) {
+                    Label(PROPOSED_Share, systemImage: "square.and.arrow.up")
+                }
+                .buttonStyle(.dictumPrimary)
+                .accessibilityLabel(PROPOSED_Share)
+
+                Text(UIDevice.current.userInterfaceIdiom == .pad ? PROPOSED_FilesHintPad : PROPOSED_FilesHint)
+                    .font(.footnote)
                     .foregroundStyle(DictumTheme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .accessibilityLabel(PROPOSED_CodeLabel)
-                    // The words themselves: without a value VoiceOver read only the label, never the six words.
-                    .accessibilityValue(bundle.transferCode)
+            } else {
+                DictumCard {
+                    SectionHeader(PROPOSED_SealedKeptHeading)
+                    Text(PROPOSED_SealedKeptNote)
+                        .font(.callout)
+                        .foregroundStyle(DictumTheme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                #if DEBUG
+                // UI tests only (debug builds): the six words as an invisible element, so testStopWithoutDone can still
+                // open the sealed file from the Mac. Release builds have no such element.
+                Text(bundle.transferCode)
+                    .font(.caption2)
+                    .opacity(0.01)
+                    .frame(width: 1, height: 1)
+                    .clipped()
                     .accessibilityIdentifier("sealed.code")
                     .accessibilityValue(bundle.transferCode)
-                Text(PROPOSED_CodeHint)
-                    .font(.callout)
-                    .foregroundStyle(DictumTheme.muted)
+                #endif
             }
-
-            ShareLink(item: bundle.url) {
-                Label(PROPOSED_Share, systemImage: "square.and.arrow.up")
-            }
-            .buttonStyle(.dictumPrimary)
-            .accessibilityLabel(PROPOSED_Share)
-
-            Text(UIDevice.current.userInterfaceIdiom == .pad ? PROPOSED_FilesHintPad : PROPOSED_FilesHint)
-                .font(.footnote)
-                .foregroundStyle(DictumTheme.text)
 
             SecondaryButton(title: PROPOSED_ComposeEmail, systemImage: "envelope") { composing = true }
 
