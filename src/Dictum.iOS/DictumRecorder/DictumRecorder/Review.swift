@@ -595,7 +595,7 @@ struct ReviewAgreementView: View {
                 .buttonStyle(.dictumSecondary)
                 .accessibilityLabel(APPROVED_EveryoneConfirmed)
             }
-            Text(kept ? APPROVED_ConfirmedNoteKept : APPROVED_ConfirmedNote)
+            Text(kept ? APPROVED_ConfirmedNoteKept : PROPOSED_ConfirmedNoteRelease)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
         }

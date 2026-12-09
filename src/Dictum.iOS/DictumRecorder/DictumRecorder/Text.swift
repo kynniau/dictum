@@ -117,9 +117,9 @@ let PROPOSED_BackToStart = "Back to start"
 
 // MARK: - Experimental on-device transcript (switch on screen 1, default off)
 
-let PROPOSED_OnDeviceTranscriptToggle = "Experimental: transcribe on this device"
-let PROPOSED_OnDeviceTranscriptNote = "Experimental. The words appear on this device only while you record and until you tap Done. They are not saved and are not sent anywhere. The computer that imports the file makes the real transcript."
-let PROPOSED_OnDeviceTranscriptNoteKept = "Experimental. The words are made on this device and kept with the meeting on it, encrypted, until you delete the meeting. They are not sent anywhere. The computer that imports the file makes its own transcript."
+let PROPOSED_OnDeviceTranscriptToggle = "Transcribe on this device"
+let PROPOSED_OnDeviceTranscriptNote = "The words appear on this device only while you record and until you tap Done. They are not saved and are not sent anywhere. The computer that imports the file makes its own transcript."
+let PROPOSED_OnDeviceTranscriptNoteKept = "The words are made on this device and kept with the meeting on it, encrypted, until you delete the meeting. They are not sent anywhere. The computer that imports the file makes its own transcript."
 let PROPOSED_TranscriptChecking = "Checking for the on-device speech model…"
 let PROPOSED_TranscriptAssetsNeeded = "The on-device speech model is not on this device yet. Downloading it from Apple is a one-off and needs the internet."
 let PROPOSED_TranscriptDownload = "Download the speech model"
@@ -128,18 +128,18 @@ let PROPOSED_TranscriptReady = "The on-device speech model is on this device."
 let PROPOSED_TranscriptNotInstalled = "The speech model did not finish installing."
 /// "{0}" is the system's error description.
 let PROPOSED_TranscriptDownloadFailed = "The speech model could not be downloaded: %@"
-let PROPOSED_StartNeedsModel = "To start, download the speech model or turn off the experimental switch."
+let PROPOSED_StartNeedsModel = "To start, download the speech model or turn off Transcribe on this device."
 
 let PROPOSED_TranscriptPreparing = "Preparing the on-device speech model…"
-let PROPOSED_TranscriptListening = "On-device transcript (experimental)"
+let PROPOSED_TranscriptListening = "On-device transcript"
 let PROPOSED_TranscriptUnavailable = "On-device transcript is not available on this device."
 /// "{0}" is the system's error description.
 let PROPOSED_TranscriptFailed = "On-device transcript stopped: %@"
 let PROPOSED_TranscriptRegion = "On-device transcript so far"
 let PROPOSED_TranscriptEmpty = "No words yet."
 
-let PROPOSED_TranscriptHeading = "On-device transcript (experimental, not saved)"
-let PROPOSED_TranscriptHeadingKept = "On-device transcript (experimental, kept on this device, encrypted)"
+let PROPOSED_TranscriptHeading = "On-device transcript (not saved)"
+let PROPOSED_TranscriptHeadingKept = "On-device transcript (kept on this device, encrypted)"
 let PROPOSED_TranscriptFinishing = "Finishing the on-device transcript…"
 let PROPOSED_TranscriptNone = "No words were recognised."
 let PROPOSED_CopyTranscript = "Copy transcript"
@@ -166,6 +166,9 @@ let PROPOSED_FactNo = "No (a network was available)"
 
 /// Copied by hand into Info.plist as NSSpeechRecognitionUsageDescription (a plist cannot read this constant).
 let APPROVED_SpeechUsage = "Dictum Recorder can show an experimental on-device transcript while you record. Speech is processed on this device only."
+/// Replaces APPROVED_SpeechUsage for the App Store (no "experimental"; owner, 09/12/2026). Copied by hand into
+/// Info.plist as NSSpeechRecognitionUsageDescription.
+let PROPOSED_SpeechUsageRelease = "Dictum Recorder turns speech into text on this device, while you record and for meetings you keep. Speech is processed on this device only."
 
 // MARK: - Experimental speaker identification (with the on-device transcript switch)
 
@@ -174,7 +177,7 @@ let APPROVED_SpeechUsage = "Dictum Recorder can show an experimental on-device t
 /// number, 1 for the first voice heard.
 let APPROVED_Other = "Other %d"
 
-let PROPOSED_SpeakersWorking = "Identifying speakers (experimental)…"
+let PROPOSED_SpeakersWorking = "Identifying speakers…"
 let PROPOSED_SpeakersUnavailable = "Speaker identification needs the speaker model (not in this build)."
 let PROPOSED_SpeakersTooLittle = "Too little speech to tell the voices apart."
 /// "{0}" is the system's error description.
@@ -218,7 +221,7 @@ let PROPOSED_FactLargestMerge = "Largest merge applied"
 let PROPOSED_FactDistanceValue = "%.3f"
 /// VoiceOver before a line's words: "{0}" is the mm:ss shown before the line.
 let PROPOSED_LineAt = "at %@"
-let PROPOSED_SpeakersExperimentalNote = "Experimental: speaker labels are a test of the method, not a result. Compare the count with who was actually speaking."
+let PROPOSED_SpeakersExperimentalNote = "Speaker labels are worked out by comparing voices and can be wrong. Check them against who was actually speaking."
 let PROPOSED_FactPcm = "Sound kept in memory"
 /// "{0}" is megabytes (1,000,000 bytes), one decimal place.
 let PROPOSED_FactMegabytes = "%.1f MB"
@@ -229,8 +232,8 @@ let PROPOSED_FactNotRun = "Not run"
 // MARK: - Brand and home screen (proof of concept)
 
 let PROPOSED_BrandName = "Dictum"
-let PROPOSED_RecorderTag = "Recorder · beta"
-let PROPOSED_ProofOfConcept = "Proof of concept, not a released product"
+let PROPOSED_RecorderTag = "Recorder"
+let PROPOSED_ProofOfConcept = "Free and open source. No account, no ads, nothing sent anywhere by this app."
 let PROPOSED_NewMeeting = "New meeting"
 let PROPOSED_SealedRecordings = "Sealed recordings"
 let PROPOSED_NoRecordings = "No sealed recordings yet. Each meeting you record is sealed here until you send or delete it."
@@ -330,7 +333,7 @@ let PROPOSED_SummaryFailed = "The summary could not be written: %@"
 let PROPOSED_SummaryTooLong = "The transcript is too long for the on-device model, even in parts."
 let PROPOSED_SummaryNeedsTranscript = "There is no transcript to summarise."
 let PROPOSED_SummaryWaitSpeakers = "Waiting for the speaker step to finish…"
-let PROPOSED_SummaryExperimentalNote = "Experimental: a test of the method, not a result. Check every action against what was actually said."
+let PROPOSED_SummaryExperimentalNote = "Drafted on this device and can be wrong. Check every action against what was actually said."
 let PROPOSED_SummaryFactsHeading = "Summary facts"
 let PROPOSED_FactModelAvailable = "On-device model available"
 let PROPOSED_FactModelReason = "Why not available"
@@ -362,6 +365,8 @@ let APPROVED_EveryoneConfirmed = "Everyone confirmed"
 /// "{0}" is the time, for example 4:05 pm.
 let APPROVED_ConfirmedAt = "Everyone confirmed at %@"
 let APPROVED_ConfirmedNote = "Recorded on this screen only for this proof of concept; nothing is saved."
+/// Replaces APPROVED_ConfirmedNote for the App Store (no "proof of concept"; owner, 09/12/2026).
+let PROPOSED_ConfirmedNoteRelease = "Shown on this screen only. This meeting is not kept on this device, so the confirmation is not saved."
 let APPROVED_ConfirmedNoteKept = "The confirmation time is saved with the meeting on this device, encrypted."
 let PROPOSED_ReviewIntroKept = "Check the transcript, name the speakers, agree the actions, then continue to the sealed file. What you do here is saved with the meeting on this device, encrypted, when you tap Done."
 let PROPOSED_ContinueToSealed = "Continue to the sealed file"
@@ -461,7 +466,7 @@ let PROPOSED_TranscribeAgain = "Transcribe again"
 let PROPOSED_TranscribeAgainTitle = "Transcribe this meeting again?"
 let PROPOSED_TranscribeAgainMessage = "The new transcript replaces this one. Speaker names you typed are removed, because the speakers are numbered afresh. The summary and actions stay as they are."
 let PROPOSED_TranscribeAgainConfirm = "Replace the transcript"
-let PROPOSED_TranscribeNeedsModel = "The on-device speech model is not on this device. Turn on the experimental transcript for a new meeting to download it, then try again."
+let PROPOSED_TranscribeNeedsModel = "The on-device speech model is not on this device. Turn on Transcribe on this device for a new meeting to download it, then try again."
 let PROPOSED_TranscribeUnavailable = "Transcribing on this device needs iOS 26 or later with Apple's on-device speech model."
 /// "{0}" is the system's error description.
 let PROPOSED_TranscribeFailed = "The transcript could not be made: %@"
@@ -587,3 +592,22 @@ let PROPOSED_YourWordsAsksWhen = "Offered when the meeting mentions: %@"
 let PROPOSED_SuggestionButton = "%@?"
 /// VoiceOver: the first %@ is the words as written, the second what they would become.
 let PROPOSED_SuggestionAction = "Change \u{201C}%@\u{201D} to \u{201C}%@\u{201D} on this line"
+
+#if DEBUG
+/// The App Store does not take apps that call themselves a beta, a demo or a test (owner, 09/12/2026: step 1 of the
+/// release). Every line a release build shows in place of the old beta wording must stay free of those words.
+enum ReleaseWordingSelfCheck {
+    static let shown = [PROPOSED_OnDeviceTranscriptToggle, PROPOSED_OnDeviceTranscriptNote, PROPOSED_OnDeviceTranscriptNoteKept,
+                        PROPOSED_StartNeedsModel, PROPOSED_TranscriptListening, PROPOSED_TranscriptHeading,
+                        PROPOSED_TranscriptHeadingKept, PROPOSED_SpeakersWorking, PROPOSED_SpeakersExperimentalNote,
+                        PROPOSED_RecorderTag, PROPOSED_ProofOfConcept, PROPOSED_SummaryExperimentalNote,
+                        PROPOSED_TranscribeNeedsModel, PROPOSED_SpeechUsageRelease, PROPOSED_ConfirmedNoteRelease]
+    static func run() -> [String] {
+        let banned = ["beta", "experimental", "proof of concept", "test of the method", "prototype"]
+        return shown.map { line in
+            let hit = banned.filter { line.lowercased().contains($0) }
+            return (hit.isEmpty ? "PASS" : "FAIL") + " release wording: \(line.prefix(50))" + (hit.isEmpty ? "" : " says \(hit)")
+        }
+    }
+}
+#endif
