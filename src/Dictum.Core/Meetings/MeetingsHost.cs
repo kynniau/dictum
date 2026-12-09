@@ -47,6 +47,8 @@ internal sealed record MeetingsHost(
     public Func<double> SilenceThreshold { get; init; } = () => 0.01;
     public Func<string?> CloudSpeechHost { get; init; } = () => null;
     public Func<Task<string?>>? ChooseImport { get; init; }
+    /// <summary>What the import picker offers: the extensions of the decoder imports use (set by Create); WAV only without one.</summary>
+    public IReadOnlyList<string> ImportExtensions { get; init; } = WavOnlyDecoder.WavExtensions;
     public Func<Task<string?>>? ChooseBundle { get; init; }
     public Func<string, Task<string?>>? ChooseBundleDestination { get; init; }
     internal BundleImporter CreateBundleImporter(Func<BundleInfo, string, CancellationToken, Task<Agreement?>> confirm,
@@ -117,6 +119,7 @@ internal sealed record MeetingsHost(
             () => credentials.Read(dismissal, computer) == "dismissed",
             () => credentials.Write(dismissal, computer, "dismissed"))
         {
+            ImportExtensions = decoder.Extensions,
             ImportsEnabled = () => credentials.Read("DICTUM_MEETINGS_IMPORTS", "owner") == "approved-2026-11-05",
             EnableImports = () => credentials.Write("DICTUM_MEETINGS_IMPORTS", "owner", "approved-2026-11-05"),
             SaveConfirmation = store.WriteConfirmation,

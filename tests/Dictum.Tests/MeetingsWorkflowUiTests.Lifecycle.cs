@@ -399,9 +399,34 @@ public sealed partial class MeetingsWorkflowUiTests
     private sealed class Decoder : Dictum.Platform.IAudioDecoder
     {
         public int Calls;
-        public IReadOnlyList<string> Extensions => [".wav"];
+        public IReadOnlyList<string> Extensions { get; init; } = [".wav"];
         public CapturedAudio Decode(string path) { Calls++; return new(new float[1600], 0); }
     }
+    private static MeetingsHost CreateHost(Fixture fixture, Dictum.Platform.IAudioDecoder decoder) => MeetingsHost.Create(fixture.Paths,
+        () => fixture.Settings, fixture.Files.Credentials, new Factory(), () => fixture.Capture,
+        (_, _) => Task.FromResult<ILlmClient>(new TestLlm()), _ => { }, decoder);
+
+    [Fact]
+    public void Production_host_offers_the_extensions_of_the_decoder_it_imports_with()
+    {
+        using var fixture = new Fixture();
+        Assert.Equal([".aaa", ".bbb"], CreateHost(fixture, new Decoder { Extensions = [".aaa", ".bbb"] }).ImportExtensions);
+        var windows = new Dictum.Windows.Audio.MediaFoundationDecoder();
+        Assert.Equal(windows.Extensions, CreateHost(fixture, windows).ImportExtensions);
+    }
+
+    [Fact]
+    public Task Import_button_passes_the_hosts_decoder_patterns_to_the_picker() => UiSession.Run(() =>
+    {
+        using var fixture = new Fixture();
+        var window = new MeetingsWindow(CreateHost(fixture, new Decoder { Extensions = [".aaa", ".bbb"] })); window.Show();
+        Avalonia.Platform.Storage.FilePickerOpenOptions? passed = null;
+        window.OpenFilePicker = options => { passed = options; return Task.FromResult<IReadOnlyList<Avalonia.Platform.Storage.IStorageFile>>([]); };
+        Assert.Equal(["*.aaa", "*.bbb"], window.ImportFilterPatterns);
+        Click(window, PROPOSED_Import); Dispatcher.UIThread.RunJobs();
+        Assert.Equal(["*.aaa", "*.bbb"], Assert.Single(passed!.FileTypeFilter!).Patterns);
+        window.Close();
+    });
 
     [Fact]
     public async Task Two_track_watermark_advances_with_consumption_and_pause_drains_capture_tails()

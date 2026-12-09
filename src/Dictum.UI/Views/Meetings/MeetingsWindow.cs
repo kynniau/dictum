@@ -49,16 +49,14 @@ internal sealed partial class MeetingsWindow : Window
     private MeetingsEntries? _entries;
     private Button? _importButton;
 
-    private readonly IReadOnlyList<string> _importExtensions;
     private readonly Func<bool> _canRecord;
     private readonly Action<Func<float>?, PillView> _presentRecording;
 
     public MeetingsWindow(MeetingsHost host, Func<bool>? canRecord = null,
-        Action<Func<float>?, PillView>? presentRecording = null, IReadOnlyList<string>? importExtensions = null)
+        Action<Func<float>?, PillView>? presentRecording = null)
     {
         _host = host;
-        // Without the platform decoder's list, offer WAV only: never a format nothing is known to read.
-        _importExtensions = importExtensions ?? Dictum.Meetings.Import.WavOnlyDecoder.WavExtensions;
+        OpenFilePicker = options => StorageProvider.OpenFilePickerAsync(options);
         _canRecord = canRecord ?? (() => true);
         _presentRecording = presentRecording ?? ((_, _) => { });
         Title = PROPOSED_Meetings;
@@ -201,6 +199,10 @@ internal sealed partial class MeetingsWindow : Window
 
     /// <summary>The picker's patterns for a decoder's extensions, in the decoder's order.</summary>
     internal static IReadOnlyList<string> ImportPatterns(IReadOnlyList<string> extensions) => [.. extensions.Select(e => "*" + e)];
+    /// <summary>The patterns the import picker offers: the host's list, which MeetingsHost.Create takes from the decoder imports use.</summary>
+    internal IReadOnlyList<string> ImportFilterPatterns => ImportPatterns(_host.ImportExtensions);
+    /// <summary>The native file picker; a test replaces it to read the options the Import button passes.</summary>
+    internal Func<FilePickerOpenOptions, Task<IReadOnlyList<IStorageFile>>> OpenFilePicker { get; set; }
 
     private async Task PickImport()
     {
@@ -209,8 +211,8 @@ internal sealed partial class MeetingsWindow : Window
             if (await choose() is { } chosen) BeginImportAgreement(chosen);
             return;
         }
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = PROPOSED_Import, AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ImportPatterns(_importExtensions) }] });
+        var files = await OpenFilePicker(new FilePickerOpenOptions { Title = PROPOSED_Import, AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ImportFilterPatterns }] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) BeginImportAgreement(path);
     }
     internal void BeginImportAgreement(string path, Action<Agreement?>? bundleConfirmation = null, Func<Control>? origin = null)
