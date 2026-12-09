@@ -89,6 +89,8 @@ public sealed class WindowsPlatform : IPlatform, IDisposable
 
     public IAudioDecoder AudioDecoder { get; } = new MediaFoundationDecoder();
 
+    public bool MeetingsReady => true;
+
     public IReadOnlyList<AudioDeviceInfo> ListCaptureDevices() => CaptureDevices.List();
 
     public IStartupRegistration Startup => _startup.Value;

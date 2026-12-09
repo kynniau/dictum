@@ -40,12 +40,11 @@ public static class Program
             return 0;
         }
 
-        using var platform = new MacPlatform();
-        var paths = platform.ResolvePaths(options.ConfigDir);
-        var legacy = platform.LegacyFolders();
         var redactor = new SecretRedactor();
-        var initialLevel = LogExtensions.ParseLevel(SettingsLoader.LoadFile(paths.SettingsFile).Settings.LogLevel);
-        using var log = new FileLog(paths.LogsDir, redactor, initialLevel, echoToStderr: options.Mode != CliMode.Tray);
+        var (paths, fileLog, macPlatform) = Boot(options.ConfigDir, echoToStderr: options.Mode != CliMode.Tray, redactor);
+        using var log = fileLog;
+        using var platform = macPlatform; // disposed before the log, which it may still write to
+        var legacy = platform.LegacyFolders();
 
         if (options.Mode != CliMode.Tray)
         {
@@ -106,5 +105,19 @@ public static class Program
         shell?.Dispose();
         log.Info("Dictum exited.");
         return code;
+    }
+
+    /// <summary>
+    /// The paths, then the app's file log, then the platform built with that log, so every line the platform writes (the
+    /// Keychain store's on/off decision, its refusals and its availability check among them) reaches the file log. The paths
+    /// need no platform (<see cref="MacPlatform.PathsFor"/>). <paramref name="exeDir"/> is for tests; the app passes none.
+    /// </summary>
+    internal static (AppPaths Paths, FileLog Log, MacPlatform Platform) Boot(string? configDir, bool echoToStderr, SecretRedactor redactor, string? exeDir = null)
+    {
+        var exe = exeDir ?? AppContext.BaseDirectory;
+        var paths = MacPlatform.PathsFor(exe, configDir);
+        var initialLevel = LogExtensions.ParseLevel(SettingsLoader.LoadFile(paths.SettingsFile).Settings.LogLevel);
+        var log = new FileLog(paths.LogsDir, redactor, initialLevel, echoToStderr);
+        return (paths, log, new MacPlatform(log, exe));
     }
 }

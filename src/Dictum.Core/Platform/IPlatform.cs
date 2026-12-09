@@ -72,6 +72,12 @@ public interface IPlatform
     /// <summary>The platform's existing recording-file decoder.</summary>
     IAudioDecoder AudioDecoder { get; }
 
+    /// <summary>
+    /// Whether this platform has everything Meetings and Learn my voice need beyond the credential store (system-audio capture,
+    /// recording import, the drive-encryption check). False hides them (AppShell.MeetingsAvailable).
+    /// </summary>
+    bool MeetingsReady { get; }
+
     IReadOnlyList<AudioDeviceInfo> ListCaptureDevices();
 
     // ---- Startup registration and single instance --------------------------------------------------------------------

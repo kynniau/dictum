@@ -90,6 +90,8 @@ internal sealed class FakePlatform(AppPaths paths) : IPlatform
     }
     public IAudioCapture? CreateLoopbackCapture(ILog log) => null;
     public IAudioDecoder AudioDecoder { get; } = new Dictum.Meetings.Import.WavOnlyDecoder();
+    /// <summary>Ready for Meetings by default, as Windows; a test sets false for the Mac hold.</summary>
+    public bool MeetingsReady { get; set; } = true;
     /// <summary>The microphones the system lists; one by default.</summary>
     public List<AudioDeviceInfo> Devices { get; } = [new("id-1", "Test microphone", true)];
     /// <summary>Listing the microphones throws, as the Windows device list does with the audio service stopped.</summary>
