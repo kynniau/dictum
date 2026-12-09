@@ -85,8 +85,10 @@ internal static partial class DriveEncryptionCheck
     {
         if (stat is not { ExitCode: 0, Errors.Length: 0 } run) return null;
         var lines = run.Output.TrimEnd('\n').Split('\n');
-        if (lines.Length != 2 || StatLine().Match(lines[0]) is not { Success: true } folder || StatLine().Match(lines[1]) is not { Success: true } mounts) return null;
-        return folder.Groups[2].Value != mounts.Groups[2].Value && DeviceName().IsMatch(folder.Groups[1].Value) ? folder.Groups[1].Value : null;
+        if (lines.Length != 2 || StatLine().Match(lines[0]) is not { Success: true } folder
+            || StatLine().Match(lines[1]) is not { Success: true } mounts) return null;
+        return folder.Groups[2].Value != mounts.Groups[2].Value && DeviceName().IsMatch(folder.Groups[1].Value)
+            ? folder.Groups[1].Value : null;
     }
 
     /// <summary>
