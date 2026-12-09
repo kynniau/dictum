@@ -162,11 +162,10 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
     private void FlushPackets(TapSession session)
     {
         if (session != _feeding || _audio is null || session.Ring is not { Available: > 0 } ring) return;
-        // The latest buffer's arrival is read before the ring, so a buffer landing in between only makes the start a
-        // fraction of one IO cycle early, well inside the 250 ms gap threshold.
-        var arrival = session.LastArrival;
+        // The ring first (an acquire load of its write count), then the arrival: the IOProc stores a buffer's arrival before
+        // it publishes the buffer (TapSession.Receive), so the arrival read here is never older than the newest buffer peeked.
         var (first, second) = ring.Peek();
-        _audio.AppendBatch(arrival, [first, second]);
+        _audio.AppendBatch(session.LastArrival, [first, second]);
         ring.Advance(first.Count + second.Count);
     }
 

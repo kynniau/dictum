@@ -82,7 +82,8 @@ internal sealed class TapSession
     public string? AggregateUid { get; private set; }
     public long Callbacks => Interlocked.Read(ref _callbacks);
     public long EmptyCallbacks => Interlocked.Read(ref _emptyCallbacks);
-    /// <summary>When the latest buffer arrived, on the session clock (ticks), or 0 before the first.</summary>
+    /// <summary>When the latest buffer arrived, on the session clock, or zero before the first. Stored before that buffer is
+    /// published to the ring (<see cref="Receive"/>), so a reader that reads the ring first never sees an older arrival.</summary>
     public TimeSpan LastArrival => TimeSpan.FromTicks(Volatile.Read(ref _lastArrivalTicks));
     /// <summary>When the first non-zero byte arrived, on the session clock; null while every buffer has been zeros.</summary>
     public TimeSpan? FirstNonZero => Volatile.Read(ref _heardTicks) is var t and >= 0 ? TimeSpan.FromTicks(t) : null;
@@ -232,12 +233,15 @@ internal sealed class TapSession
         if (whole.IsEmpty) return;
         var arrival = _now().Ticks;
         if (Volatile.Read(ref _heardTicks) < 0 && !IsAllZero(whole)) Volatile.Write(ref _heardTicks, arrival);
-        if (!ring.TryWrite(whole))
-        {
-            Volatile.Write(ref _overflow, 1);
-            return;
-        }
+        // The arrival first, then the data. TryWrite publishes the data with a release store of the ring's write count, so
+        // this earlier store is visible to any reader whose acquire load (Peek) sees that count: the pulse, which reads the
+        // ring before LastArrival, can never see a buffer without its arrival (with the stores the other way round it could,
+        // and for the first buffer that placed the track at Start instead of at the buffer's arrival). The reader can instead
+        // see the arrival of a buffer still being copied, newer than the data it peeked by the gap between two callbacks (one
+        // IO cycle while the device runs normally), and then places that batch late by that gap. On an overflow the arrival
+        // has moved without data, and the capture fails.
         Volatile.Write(ref _lastArrivalTicks, arrival);
+        if (!ring.TryWrite(whole)) Volatile.Write(ref _overflow, 1);
     }
 
     /// <summary>
@@ -300,6 +304,10 @@ internal sealed class TapRing
     private readonly byte[] _data;
     private long _written, _read;
 
+    /// <summary>Tests only: runs on the producer's thread right after a write is published, to run the consumer at that
+    /// point of the producer's work deterministically. Null in production (one null check on the real-time thread).</summary>
+    internal Action? AfterPublish;
+
     public TapRing(int capacity, int frameBytes)
     {
         FrameBytes = Math.Max(1, frameBytes);
@@ -320,6 +328,7 @@ internal sealed class TapRing
         source[..first].CopyTo(_data.AsSpan(at));
         source[first..].CopyTo(_data);
         Volatile.Write(ref _written, written + source.Length);
+        AfterPublish?.Invoke();
         return true;
     }
 

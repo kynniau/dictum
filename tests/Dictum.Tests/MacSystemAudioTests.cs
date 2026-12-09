@@ -314,6 +314,30 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         capture.Stop();
     }
 
+    /// <summary>
+    /// A pulse that runs the instant the IOProc publishes the first buffer, before Receive returns: it must see that buffer's
+    /// arrival (stored before the publish), so the track starts at the arrival less the buffer's duration, not at Start.
+    /// </summary>
+    [Fact]
+    public void A_pulse_right_after_the_ioproc_publishes_a_buffer_sees_its_arrival()
+    {
+        var tap = new FakeTap { Format = QueueFormat.Float(16000, 1) };
+        var now = TimeSpan.Zero;
+        using var capture = Capture(tap, () => now);
+        capture.Start(null, new Stopwatch());
+        var ring = capture.LatestSession!.Ring!;
+        var pulsed = 0;
+        ring.AfterPublish = () => { ring.AfterPublish = null; pulsed++; capture.Pulse(); };
+        now = TimeSpan.FromSeconds(1.5); // one second of audio that finished arriving at 1.5 s
+        tap.Emit(Mono(16000, .25f), 1);
+        Assert.Equal(1, pulsed);
+        Assert.Equal(0, ring.Available); // that pulse took the buffer
+        var audio = capture.StopTimestamped();
+        Assert.Equal(TimeSpan.FromSeconds(.5), audio.Offset);
+        Assert.Equal(16000, audio.Part.Samples.Length);
+        Assert.All(audio.Part.Samples, s => Assert.Equal(.25f, s));
+    }
+
     [Fact]
     public void Ring_wraps_in_order_and_refuses_a_write_that_does_not_fit()
     {
