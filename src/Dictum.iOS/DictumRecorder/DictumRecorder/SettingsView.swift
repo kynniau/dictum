@@ -48,9 +48,6 @@ struct SettingsView: View {
                       selected: settings.transcriptionEngine == "apple", enabled: transcript.supported) {
                 settings.transcriptionEngine = "apple"
             }
-            engineRow(PROPOSED_EngineWhisperBase, detail: PROPOSED_NotYetMeasured, selected: false, enabled: false) {}
-            engineRow(PROPOSED_EngineWhisperSmall, detail: PROPOSED_NotYetMeasured, selected: false, enabled: false) {}
-            engineRow(PROPOSED_EngineWhisperTurbo, detail: PROPOSED_NotYetMeasured, selected: false, enabled: false) {}
             if transcript.supported {
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle(APPROVED_OnDeviceTranscriptToggle, isOn: $settings.transcribeOnDevice)
@@ -164,7 +161,6 @@ struct SettingsView: View {
                       selected: summary.available && settings.summaryEngine == "apple", enabled: summary.available) {
                 settings.summaryEngine = "apple"
             }
-            engineRow(PROPOSED_SummaryOwnKey, detail: PROPOSED_NotInThisBuild, selected: false, enabled: false) {}
         } header: {
             Text(PROPOSED_SectionSummary).accessibilityAddTraits(.isHeader)
         }

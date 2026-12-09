@@ -177,8 +177,9 @@ Proof of concept, not a released product. Dictum's colours, radii and mark come 
 - **Home** (`Home.swift`): New meeting, and the sealed `.dictum` files in Documents (name, date, size) with Send and
   Delete (confirmed; deletes that one file). No meeting content is read or shown.
 - **Settings** (`SettingsView.swift`, `Settings.swift`): UserDefaults hold only the engine, the transcript and speaker
-  switches, the threshold, the meeting type and the summary engine. whisper.cpp, own API key and keeping transcripts are
-  shown disabled. About shows the version and `DICTUM_BUILD_SHA` (set on the xcodebuild command line; "Not stamped"
+  switches, the threshold, the meeting type and the summary engine. Only choices that work are listed: the greyed-out
+  whisper.cpp and own API key rows were removed for build 5 (10/12/2026), so a release never shows a choice it cannot
+  offer. About shows the version and `DICTUM_BUILD_SHA` (set on the xcodebuild command line; "Not stamped"
   otherwise).
 - **Review** (`Review.swift`), after Stop when the transcript ran: the recording is already sealed. Speaker naming,
   Fewer / More speakers (the desktop's 0.1 step, clamped 0.1 to 0.9, re-clustering the voice prints kept in memory,
