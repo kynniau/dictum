@@ -72,6 +72,8 @@ public sealed class DriveEncryptionCheckTests
             ("MountPoint", "<string>/Volumes/Old</string>"), FileVaultOn, EncryptionOn, ProperOn)))); // not APFS
         Assert.Null(DriveEncryptionCheck.Status("disk4s1", Ok(Plist(("DeviceIdentifier", "<string>disk4s1</string>"), ("FilesystemType", "<string>apfs</string>"),
             FileVaultOn, EncryptionOn, ProperOn)))); // not mounted
+        Assert.Null(DriveEncryptionCheck.Status("disk4s1", Ok(Plist([.. Volume, FileVaultOn, EncryptionOn, ProperOn])
+            .Replace("</dict>", "\t<key>Stray</key>\n</dict>")))); // a key with no value
     }
 
     [Fact]
@@ -137,11 +139,36 @@ public sealed class DriveEncryptionCheckTests
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "The FileVault check runs only on macOS.");
         foreach (var folder in new[] { "/", Path.GetTempPath() })
+            TestContext.Current.SendDiagnosticMessage($"{folder}: {(await DriveEncryptionCheck.Status(folder))?.ToString() ?? "unknown"}");
+        // A folder on a drive that is not plugged in: never answered for the startup disk that holds /Volumes.
+        Assert.Null(await DriveEncryptionCheck.Status("/Volumes/dictum-no-such-drive-" + Guid.NewGuid().ToString("N") + "/meetings"));
+    }
+
+    /// <summary>
+    /// A folder that does not exist yet is not answered for its nearest existing ancestor when a missing part of the path is where
+    /// another volume goes: an unmounted drive under /Volumes, or a link whose target is missing. Neither run reaches stat.
+    /// </summary>
+    [Fact]
+    public async Task A_folder_on_a_volume_that_is_not_there_is_unknown()
+    {
+        var calls = 0;
+        Task<Run?> Encrypted(ProcessStartInfo start) => Task.FromResult<Run?>(calls++ % 2 == 0 ? Ok("disk3s5\n") : Ok(Sample("data-volume")));
+        Assert.SkipUnless(Directory.Exists("/Volumes"), "/Volumes exists only on macOS.");
+        Assert.Null(await DriveEncryptionCheck.FileVault("/Volumes/dictum-no-such-drive-" + Guid.NewGuid().ToString("N") + "/meetings", Encrypted));
+        Assert.Equal(0, calls);
+
+        var folder = Path.Combine(Path.GetTempPath(), "dictum-drive-check-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
         {
-            var answer = await DriveEncryptionCheck.Status(folder);
-            TestContext.Current.SendDiagnosticMessage($"{folder}: {answer?.ToString() ?? "unknown"}");
-            Assert.True(answer is true or false or null);
+            var link = Path.Combine(folder, "drive");
+            Directory.CreateSymbolicLink(link, Path.Combine(folder, "missing-target"));
+            Assert.Null(await DriveEncryptionCheck.FileVault(Path.Combine(link, "meetings"), Encrypted));
+            Assert.Equal(0, calls);
+            // The same runner does answer for a folder with nothing missing but itself.
+            Assert.Equal(true, await DriveEncryptionCheck.FileVault(Path.Combine(folder, "meetings"), Encrypted));
         }
+        finally { Directory.Delete(folder, true); }
     }
 
     /// <summary>Windows: the approved warning, byte for byte, as before the platform sentence existed.</summary>

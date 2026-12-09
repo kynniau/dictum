@@ -16,6 +16,8 @@ internal static partial class DriveEncryptionCheck
     internal readonly record struct ToolRun(int ExitCode, string Output, string Errors);
 
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(5);
+    /// <summary>Where macOS mounts other volumes: a missing name directly beneath it is a drive that is not mounted.</summary>
+    private const string MountRoot = "/Volumes";
 
     public static Task<bool?> Status(string folder) =>
         OperatingSystem.IsWindows() ? BitLocker(folder) : OperatingSystem.IsMacOS() ? FileVault(folder, Run) : Task.FromResult<bool?>(null);
@@ -44,18 +46,24 @@ internal static partial class DriveEncryptionCheck
     }
 
     /// <summary>
-    /// The Mac check: the device of the volume that actually holds the folder (stat follows firmlinks and mounts, so a folder on an
-    /// external drive names that drive, never the startup disk), then that device's diskutil record. No root, no shell, absolute tool
+    /// The Mac check: the device of the volume that actually holds the folder (stat follows firmlinks and mounts, so a folder on a
+    /// mounted external drive names that drive; a folder on a drive that is not mounted is unknown), then that device's diskutil record. No root, no shell, absolute tool
     /// paths, each run under the deadline. <paramref name="run"/> is the tool runner (a test seam).
     /// </summary>
     internal static async Task<bool?> FileVault(string folder, Func<ProcessStartInfo, Task<ToolRun?>> run)
     {
         try
         {
-            // The folder may not exist yet: it will be created on the volume of its nearest existing ancestor.
+            // The folder may not exist yet: its nearest existing ancestor names the volume it would be created on, except where a
+            // missing part of the path is where another volume goes. A link whose target is missing, or a name directly under /Volumes
+            // (a drive that is not plugged in), would otherwise be answered for the startup disk: both are unknown.
             var existing = new DirectoryInfo(Path.GetFullPath(folder));
-            while (existing is not null && !existing.Exists) existing = existing.Parent;
-            if (existing is null) return null;
+            while (existing is not null && !existing.Exists)
+            {
+                if (existing.LinkTarget is not null) return null;
+                existing = existing.Parent;
+            }
+            if (existing is null || existing.FullName.TrimEnd('/') == MountRoot) return null;
             var stat = new ProcessStartInfo("/usr/bin/stat");
             foreach (var argument in new[] { "-L", "-f", "%Sd", "--", existing.FullName }) stat.ArgumentList.Add(argument);
             if (Device(await run(stat)) is not { } device) return null;
