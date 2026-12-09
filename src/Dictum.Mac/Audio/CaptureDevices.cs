@@ -12,17 +12,32 @@ internal sealed record InputDevice(string Id, string Name, bool IsDefault, int C
     public AudioDeviceInfo Info => new(Id, Name, IsDefault);
 }
 
-/// <summary>The microphones macOS lists: every HAL device with at least one input stream.</summary>
+/// <summary>The microphones macOS lists: every HAL device with at least one input stream, except Dictum's own system-audio device.</summary>
 internal static class CaptureDevices
 {
     public static IReadOnlyList<AudioDeviceInfo> List() => [.. Inputs().Select(d => d.Info)];
 
     /// <summary>
+    /// The microphones Dictum offers and opens: <see cref="RawInputs"/> without the private aggregate device a running
+    /// system-audio capture makes (<see cref="IsSystemAudioDevice"/>), which this process sees as an input while it exists.
+    /// Settings' list and <see cref="Resolve"/> (by UID, by name, or as the default) both read this, so it is never chosen.
+    /// </summary>
+    public static IReadOnlyList<InputDevice> Inputs() => WithoutSystemAudioDevices(RawInputs());
+
+    /// <summary>Drops every device <see cref="IsSystemAudioDevice"/> names.</summary>
+    internal static IReadOnlyList<InputDevice> WithoutSystemAudioDevices(IEnumerable<InputDevice> devices) =>
+        [.. devices.Where(d => !IsSystemAudioDevice(d.Id))];
+
+    /// <summary>True for an aggregate device UID made by the system-audio capture: an exact, case-sensitive prefix match on
+    /// <see cref="TapSession.AggregateUidPrefix"/> (the capture writes the prefix as is), so a device merely named alike stays.</summary>
+    internal static bool IsSystemAudioDevice(string uid) => uid.StartsWith(TapSession.AggregateUidPrefix, StringComparison.Ordinal);
+
+    /// <summary>
     /// Every device (kAudioHardwarePropertyDevices on the system object) whose input-scope stream configuration has a buffer
     /// with at least one channel; the default is kAudioHardwarePropertyDefaultInputDevice. A device whose name or UID cannot
-    /// be read is left out (it cannot be selected or opened by UID anyway).
+    /// be read is left out (it cannot be selected or opened by UID anyway). Unfiltered: use <see cref="Inputs"/>.
     /// </summary>
-    public static unsafe IReadOnlyList<InputDevice> Inputs()
+    internal static unsafe IReadOnlyList<InputDevice> RawInputs()
     {
         var all = new CoreAudio.PropertyAddress(CoreAudio.HardwareDevices, CoreAudio.ScopeGlobal, CoreAudio.ElementMain);
         if (CoreAudio.GetPropertyDataSize(CoreAudio.SystemObject, all, 0, 0, out var size) != 0 || size == 0) return [];

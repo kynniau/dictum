@@ -48,7 +48,7 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         using var capture = Capture(tap, () => TimeSpan.Zero, log);
         capture.Start(null, new Stopwatch());
         Assert.Equal(Environment.ProcessId, tap.TranslatedPid);
-        Assert.Equal([164u], tap.Excluded);
+        Assert.Equal([164u], tap.Excluded!);
         Assert.DoesNotContain(log.Lines, l => l.Message.Contains("excludes no process", StringComparison.Ordinal));
         capture.Stop();
     }
@@ -536,13 +536,16 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         while (!capture.Signal.DeviceStarted && failures.IsEmpty && wait.Elapsed < TimeSpan.FromSeconds(20)) Thread.Sleep(20);
         output.WriteLine($"Device started after {wait.ElapsedMilliseconds} ms (bring-up runs off the calling thread).");
         var uid = capture.LatestSession!.AggregateUid;
-        var listedDuring = CaptureDevices.Inputs().Any(d => d.Id == uid);
+        // While the capture runs this process sees its aggregate as an input device (the raw HAL list shows it, which is what
+        // makes the next two checks meaningful); the list Settings shows and the microphone resolves from must not.
+        var listedDuring = CaptureDevices.RawInputs().Any(d => d.Id == uid);
+        var offeredDuring = CaptureDevices.Inputs().Any(d => d.Id == uid) || CaptureDevices.List().Any(d => d.Id == uid);
         Thread.Sleep(2000);
         var signal = capture.Signal;
         var audio = capture.StopTimestamped();
         var session = capture.LatestSession!;
         foreach (var line in log.Lines) output.WriteLine($"{line.Level}: {line.Message}");
-        output.WriteLine($"Signal: {signal}; format {session.Format}; aggregate {uid} listed among inputs while running: {listedDuring}.");
+        output.WriteLine($"Signal: {signal}; format {session.Format}; aggregate {uid} in the raw input list while running: {listedDuring}; offered as a microphone: {offeredDuring}.");
         output.WriteLine(signal.AudioSeen
             ? "Non-zero audio arrived: this process may record system audio and something was playing."
             : "Never non-zero: silently denied (expected for a bare dotnet test host) or nothing was playing.");
@@ -552,6 +555,8 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         // The real translation found this process's Core Audio process object, so the tap excluded it.
         Assert.DoesNotContain(log.Lines, l => l.Message.Contains("excludes no process", StringComparison.Ordinal));
         Assert.True(signal.DeviceStarted);
+        Assert.True(listedDuring, "the running capture's aggregate was not in the raw HAL input list, so the filter check below proves nothing");
+        Assert.False(offeredDuring, "the running capture's aggregate was offered as a microphone (CaptureDevices.Inputs/List)");
         Assert.True(signal.Buffers > 50, $"only {signal.Buffers} IOProc calls in two seconds");
         Assert.NotNull(session.Format);
         Assert.True(session.TeardownClean);
@@ -559,8 +564,8 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         if (!signal.AudioSeen) Assert.Contains(log.Lines, l => l.Level == LogLevel.Warning && l.Message.Contains("without one non-zero sample", StringComparison.Ordinal));
         // AudioHardwareDestroyAggregateDevice is asynchronous (AudioHardware.h:673-674): give it a moment, then look.
         var gone = Stopwatch.StartNew();
-        while (CaptureDevices.Inputs().Any(d => d.Id == uid) && gone.Elapsed < TimeSpan.FromSeconds(3)) Thread.Sleep(50);
-        Assert.DoesNotContain(CaptureDevices.Inputs(), d => d.Id.StartsWith(TapSession.AggregateUidPrefix, StringComparison.Ordinal));
+        while (CaptureDevices.RawInputs().Any(d => d.Id == uid) && gone.Elapsed < TimeSpan.FromSeconds(3)) Thread.Sleep(50);
+        Assert.DoesNotContain(CaptureDevices.RawInputs(), d => d.Id.StartsWith(TapSession.AggregateUidPrefix, StringComparison.Ordinal));
     }
 
     // ---- Helpers ----

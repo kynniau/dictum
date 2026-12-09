@@ -43,7 +43,8 @@ internal interface IProcessTapNative
 /// </summary>
 internal sealed class TapSession
 {
-    /// <summary>The prefix of every aggregate device UID this capture makes (the real-audio test looks for leftovers by it).</summary>
+    /// <summary>The prefix of every aggregate device UID this capture makes: CaptureDevices hides devices with it from the
+    /// microphone list, and the real-audio test looks for leftovers by it.</summary>
     internal const string AggregateUidPrefix = "au.kynni.dictum.systemaudio.";
 
     private static readonly ConcurrentDictionary<nint, TapSession> Sessions = new();
