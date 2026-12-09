@@ -31,6 +31,10 @@
 	<string>public.app-category.productivity</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictum uses the microphone only while it is recording (from your hotkey until the recording stops) and for the microphone test. The audio stays on this Mac unless you turn on cloud speech.</string>
+	<!-- APPROVED by the owner 10/12/2026 02:27 AEDT (system-audio lane; says what Dictum sends, not where the audio stays: an export or a synced meetings folder is the user moving the file, which the 00:34 and 01:20 wordings got wrong): do not reword. Shown by macOS when Meetings first records
+	     the Mac's sound (Core Audio process tap); Meetings is hidden on the Mac, so nothing shows it yet. -->
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Dictum records the sound from your Mac during a meeting so the other speakers are in the transcript. Dictum does not send the audio anywhere unless you turn on cloud speech.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Kynni Pty Ltd</string>
 </dict>
