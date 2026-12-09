@@ -55,7 +55,7 @@ internal sealed unsafe class ExtAudioFileReader : WaveStream
         // An unreadable type ('typ?', AudioFile.h:147, which is what WMA gets) or a damaged file ('dta?', AudioFile.h:158).
         if (status != 0)
         {
-            _file = 0; // ExtAudioFileOpenURL leaves the out reference null on failure; never dispose what it did not open.
+            _file = 0; // The header (ExtendedAudioFile.h:239-252) does not define the out value on failure; never dispose it.
             throw new NotSupportedException($"This recording could not be decoded on macOS (ExtAudioFileOpenURL: OSStatus {CoreAudio.Describe(status)}).");
         }
         try
@@ -73,7 +73,7 @@ internal sealed unsafe class ExtAudioFileReader : WaveStream
             _format = WaveFormat.CreateIeeeFloatWaveFormat(rate, channels);
             long frames = 0;
             size = sizeof(long);
-            // An estimate for some compressed files (ExtendedAudioFile.h:110); only Length uses it, never the decode loop.
+            // Only Length uses it, never the decode loop.
             Check(ExtAudioFile.GetProperty(_file, ExtAudioFile.PropertyFileLengthFrames, ref size, &frames), "kExtAudioFileProperty_FileLengthFrames");
             _length = Math.Max(0, frames) * _format.BlockAlign;
         }
