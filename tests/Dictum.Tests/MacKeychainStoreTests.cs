@@ -39,6 +39,12 @@ public sealed class MacKeychainStoreTests : IDisposable
         Store().Write(variable, id, value);
     }
 
+    private bool TryCreate(string variable, string id, string value)
+    {
+        _written.Add((variable, id));
+        return Store().TryCreate(variable, id, value);
+    }
+
     public void Dispose()
     {
         if (_store is null) return;
@@ -180,6 +186,25 @@ public sealed class MacKeychainStoreTests : IDisposable
         Write(SecretStore.OpenAiKey, ValidId, "second");
         Assert.Equal("second", Store().Read(SecretStore.OpenAiKey, ValidId));
         Assert.Single(Store().List());
+    }
+
+    [Fact]
+    public void MacKeychain_try_create_writes_a_new_entry()
+    {
+        Assert.True(TryCreate(SecretStore.AnthropicKey, ValidId, "created"));
+        Assert.Equal("created", Store().Read(SecretStore.AnthropicKey, ValidId));
+        Assert.DoesNotContain(_log.Lines, l => l.Level >= LogLevel.Warning);
+    }
+
+    [Fact]
+    public void MacKeychain_try_create_leaves_an_existing_entry_unchanged()
+    {
+        Assert.True(TryCreate(SecretStore.OpenAiKey, ValidId, "first"));
+        Assert.False(TryCreate(SecretStore.OpenAiKey, ValidId, "second"));
+        Assert.Equal("first", Store().Read(SecretStore.OpenAiKey, ValidId));
+        Assert.Single(Store().List());
+        Assert.True(Store().Available); // errSecDuplicateItem is an answer, not a refusal
+        Assert.DoesNotContain(_log.Lines, l => l.Level >= LogLevel.Warning);
     }
 
     [Fact]

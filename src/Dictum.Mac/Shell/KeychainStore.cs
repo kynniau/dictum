@@ -54,7 +54,45 @@ internal sealed class KeychainStore : ICredentialStore
     /// <summary>The label Keychain Access shows: the Windows target name.</summary>
     internal static string Label(string prefix, string variable, string id) => $"{prefix}{variable}/{id}";
 
-    public void Write(string variable, string id, string value)
+    public void Write(string variable, string id, string value) => WithKey(variable, id, value, (cf, add, data) =>
+    {
+        var call = "SecItemAdd";
+        var status = Sec.ItemAdd(add, 0);
+        if (status == Sec.DuplicateItem)
+        {
+            call = "SecItemUpdate";
+            var update = cf.Add(CF.DictionaryCreate([Sec.K.ValueData], [data]));
+            status = Sec.ItemUpdate(cf.Add(Query(cf, variable, id)), update);
+            if (status == Sec.ItemNotFound)
+            {
+                // Deleted between the Add and the Update (another Dictum process, or Keychain Access): add once more.
+                call = "SecItemAdd";
+                status = Sec.ItemAdd(add, 0);
+            }
+        }
+        if (status != Sec.Success) throw Refused(call, variable, status);
+        return true;
+    });
+
+    /// <summary>
+    /// Add-only, in one keychain call: SecItemAdd creates the item or returns errSecDuplicateItem, "The specified item already
+    /// exists in the keychain" (SecBase.h:352), and this method never follows it with an update, so a second process racing to
+    /// create the Meetings owner key gets false and the first key stays (pinned by the real-keychain TryCreate test). Never a read then a write (that is the race this member exists to close). Any other status is a refusal.
+    /// </summary>
+    public bool TryCreate(string variable, string id, string value) => WithKey(variable, id, value, (_, add, _) =>
+    {
+        var status = Sec.ItemAdd(add, 0);
+        if (status == Sec.DuplicateItem) return false;
+        if (status != Sec.Success) throw Refused("SecItemAdd", variable, status);
+        return true;
+    });
+
+    /// <summary>
+    /// Runs <paramref name="store"/> with the key in a mutable CFData and the SecItemAdd query for the entry (class, service,
+    /// account, not synchronisable, label, value), then zeroes the CFData and the managed bytes. Refuses at once when an earlier
+    /// call failed.
+    /// </summary>
+    private bool WithKey(string variable, string id, string value, Func<Owned, nint, nint, bool> store)
     {
         if (_failed) throw new CredentialStoreException("The macOS Keychain refused an earlier call this session; nothing was written.");
         var bytes = Encoding.UTF8.GetBytes(value);
@@ -63,22 +101,8 @@ internal sealed class KeychainStore : ICredentialStore
         try
         {
             data = cf.Add(CF.DataCreateMutableCopy(bytes));
-            var call = "SecItemAdd";
             var add = cf.Add(Query(cf, variable, id, (Sec.K.AttrLabel, cf.Add(CF.String(Label(_prefix, variable, id)))), (Sec.K.ValueData, data)));
-            var status = Sec.ItemAdd(add, 0);
-            if (status == Sec.DuplicateItem)
-            {
-                call = "SecItemUpdate";
-                var update = cf.Add(CF.DictionaryCreate([Sec.K.ValueData], [data]));
-                status = Sec.ItemUpdate(cf.Add(Query(cf, variable, id)), update);
-                if (status == Sec.ItemNotFound)
-                {
-                    // Deleted between the Add and the Update (another Dictum process, or Keychain Access): add once more.
-                    call = "SecItemAdd";
-                    status = Sec.ItemAdd(add, 0);
-                }
-            }
-            if (status != Sec.Success) throw Refused(call, variable, status);
+            return store(cf, add, data);
         }
         finally
         {
