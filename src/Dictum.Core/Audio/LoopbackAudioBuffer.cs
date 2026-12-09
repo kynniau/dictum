@@ -4,7 +4,7 @@ namespace Dictum.Audio;
 
 /// <summary>Managed streaming decode/downmix/resample path shared with microphone capture.
 /// Quiet blocks are delivered too, so an idle track remains continuous without holding speech behind it.
-/// The one system-audio ("Others") track buffer: Dictum.Windows' LoopbackCapture and Dictum.Mac's ProcessTapCapture both use it.</summary>
+/// The one system-audio ("Others") track buffer, under <see cref="TimestampedTrack"/>, which both platform captures use.</summary>
 public sealed class LoopbackAudioBuffer
 {
     private readonly SampleEncoding _encoding;

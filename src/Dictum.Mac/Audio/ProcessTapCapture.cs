@@ -37,12 +37,11 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
     private TapSession? _session, _feeding, _latest;
     private Timer? _timer;
     private Stopwatch? _clock;
-    private LoopbackAudioBuffer? _audio;
+    private TimestampedTrack? _audio;
     private (double Threshold, Action<CapturedAudio, CutReason, TimeSpan> Part)? _segment;
     private TimeSpan _startedAt, _endedAt;
-    private int _rate, _align;
     private long _generation;
-    private bool _running, _failed, _anchored;
+    private bool _running, _failed;
     private TimeSpan Now => _now?.Invoke() ?? _clock!.Elapsed;
 
     public event Action<Exception>? Failed;
@@ -102,15 +101,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
                 // parts back while Core Audio sets up. Ceiling: the permission prompt's wait on first use. Applies only when both
                 // tracks are timestamped (the Mac microphone is not, 09/12/2026). Retire if that hold shows in a meeting.
                 if (_audio is null) return new(CaptureActivity.Silent, _clock is null ? TimeSpan.Zero : _startedAt);
-                var progress = _audio.Progress;
-                // As the Windows loopback: idle progress need not commit zeros that a later drain could cover. Buffered speech
-                // still pins the watermark; leave a packet grace before advancing an empty track.
-                if (_running && (_feeding?.Ring?.Available ?? 0) == 0 && progress.PendingStart >= _audio.End)
-                {
-                    var idle = Now - TimeSpan.FromMilliseconds(250);
-                    if (idle > progress.PendingStart) return new(CaptureActivity.Silent, idle);
-                }
-                return progress;
+                return _audio.Progress(_running && (_feeding?.Ring?.Available ?? 0) == 0 ? Now : null);
             }
         }
     }
@@ -131,7 +122,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
                 _clock = sessionClock;
                 _startedAt = Now;
                 _audio = null; _feeding = null; _segment = null;
-                _failed = _anchored = false; _running = true;
+                _failed = false; _running = true;
                 _session = _latest = session;
             }
             _bringUp(() => BringUp(generation, session));
@@ -160,9 +151,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
         lock (_sync)
         {
             if (generation != _generation || !_running || _failed) return;
-            _rate = format.SampleRate;
-            _align = session.Ring!.FrameBytes;
-            _audio = new LoopbackAudioBuffer(format.Encoding, format.Channels, format.SampleRate, _align, _startedAt);
+            _audio = new TimestampedTrack(format.Encoding, format.Channels, format.SampleRate, session.Ring!.FrameBytes, _startedAt);
             _feeding = session;
             if (_segment is { } segment) _audio.SegmentAtPauses(segment.Threshold, segment.Part);
         }
@@ -177,17 +166,8 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
         // fraction of one IO cycle early, well inside the 250 ms gap threshold.
         var arrival = session.LastArrival;
         var (first, second) = ring.Peek();
-        var bytes = first.Count + second.Count;
-        var start = arrival - TimeSpan.FromSeconds(bytes / _align / (double)_rate);
-        if (!_anchored)
-        {
-            _audio.Anchor(start);
-            _anchored = true;
-        }
-        if (start - _audio.End > TimeSpan.FromMilliseconds(250)) _audio.FillSilence(start);
-        _audio.Append(first);
-        _audio.Append(second);
-        ring.Advance(bytes);
+        _audio.AppendBatch(arrival, [first, second]);
+        ring.Advance(first.Count + second.Count);
     }
 
     internal void Pulse() => Pulse(_generation);
@@ -211,11 +191,9 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
                         return;
                     }
                     FlushPackets(session);
-                    var now = Now;
-                    // simplification: fixed idle threshold and packet grace, as the Windows loopback. The tap delivers zeros
-                    // while nothing plays (probe, 09/12/2026), so this fills only a stalled device; retire with the Windows one.
-                    if (_anchored && session.Ring!.Available == 0 && now - _audio.End > TimeSpan.FromMilliseconds(500))
-                        _audio.FillSilence(now - TimeSpan.FromMilliseconds(250));
+                    // The tap delivers zeros while nothing plays (probe, 09/12/2026), so this fills only a stalled device. The
+                    // idle threshold, the packet grace and their known limit: TimestampedTrack.Grace.
+                    _audio.Pulse(Now, session.Ring!.Available != 0);
                 }
             }
         }
@@ -268,13 +246,13 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
                 {
                     // Stopped before the tap reported a format: the track is silence from Start to Stop. A 16 kHz mono Float32
                     // buffer passes the zeros through unresampled.
-                    _audio = new LoopbackAudioBuffer(SampleEncoding.Float32, 1, MonoResampler.WhisperRate, sizeof(float), _startedAt);
+                    _audio = new TimestampedTrack(SampleEncoding.Float32, 1, MonoResampler.WhisperRate, sizeof(float), _startedAt);
                     if (_segment is { } segment) _audio.SegmentAtPauses(segment.Threshold, segment.Part);
                 }
                 if (_audio is not null && !_failed && session is not null)
                 {
                     FlushPackets(session);
-                    _audio.FillSilence(boundary);
+                    return _audio.Stop(boundary);
                 }
                 return _audio?.Seal() ?? (CapturedAudio.Empty, TimeSpan.Zero);
             }

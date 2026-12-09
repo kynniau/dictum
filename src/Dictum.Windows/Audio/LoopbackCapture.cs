@@ -20,13 +20,13 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
     private ManualResetEventSlim? _drained;
     private Timer? _timer;
     private Stopwatch? _clock;
-    private LoopbackAudioBuffer? _audio;
-    private readonly List<byte[]> _packets = new();
+    private TimestampedTrack? _audio;
+    private readonly List<ReadOnlyMemory<byte>> _packets = new();
     private TimeSpan _lastArrival;
     private long _packetFrames;
     private int _rate, _align;
     private long _generation;
-    private bool _running, _stopping, _failed, _recordingStarted, _anchored;
+    private bool _running, _stopping, _failed, _recordingStarted;
     private TimeSpan Now => _now?.Invoke() ?? _clock!.Elapsed;
     public event Action<Exception>? Failed;
     public float CurrentLevel { get { lock (_sync) return _audio?.CurrentLevel ?? 0; } }
@@ -36,15 +36,8 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
         {
             lock (_sync)
             {
-                var progress = _audio?.Progress ?? new(CaptureActivity.Silent, TimeSpan.Zero);
-                // Idle progress need not commit zeros that a later drain could cover. Buffered speech
-                // still pins the watermark; leave a packet grace before advancing an empty track.
-                if (_running && _packets.Count == 0 && _audio is not null && progress.PendingStart >= _audio.End)
-                {
-                    var idle = Now - TimeSpan.FromMilliseconds(250);
-                    if (idle > progress.PendingStart) return new(CaptureActivity.Silent, idle);
-                }
-                return progress;
+                if (_audio is null) return new(CaptureActivity.Silent, TimeSpan.Zero);
+                return _audio.Progress(_running && _packets.Count == 0 ? Now : null);
             }
         }
     }
@@ -73,9 +66,9 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
                 {
                     _clock = sessionClock;
                     _rate = format.SampleRate; _align = format.BlockAlign;
-                    _audio = new LoopbackAudioBuffer(format, Now);
+                    _audio = new TimestampedTrack(format, Now);
                     _packets.Clear(); _packetFrames = 0;
-                    _failed = _stopping = _anchored = false; _running = true;
+                    _failed = _stopping = false; _running = true;
                 }
                 var drained = _drained;
                 _data = (_, args) => OnData(generation, args);
@@ -110,7 +103,7 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
                 var frames = args.BytesRecorded / _align;
                 if (frames == 0) return;
                 var arrival = Now;
-                if (_packets.Count != 0 && arrival - _lastArrival > TimeSpan.FromMilliseconds(250)) FlushPackets();
+                if (_packets.Count != 0 && arrival - _lastArrival > TimestampedTrack.Grace) FlushPackets();
                 // simplification: retain at most ten minutes before a consumer attaches or the pulse drains packets.
                 if (_packetFrames + frames > _rate * 600L)
                     throw new InvalidOperationException("Loopback retained audio exceeded the ten minute limit.");
@@ -127,14 +120,7 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
         if (_packets.Count == 0) return;
         // NAudio supplies no QPC packet position. Batch packets before comparing the
         // clock with the sample-count end, so all packets in a wake-up cover their own time first.
-        var start = _lastArrival - TimeSpan.FromSeconds(_packetFrames / (double)_rate);
-        if (!_anchored)
-        {
-            _audio!.Anchor(start);
-            _anchored = true;
-        }
-        if (start - _audio!.End > TimeSpan.FromMilliseconds(250)) _audio.FillSilence(start);
-        foreach (var packet in _packets) _audio.Append(packet);
+        _audio!.AppendBatch(_lastArrival, _packets);
         _packets.Clear(); _packetFrames = 0;
     }
 
@@ -151,13 +137,8 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
                 {
                     if (!_running || _failed) return;
                     FlushPackets();
-                    var now = Now;
-                    // simplification: fixed idle threshold and packet grace; retire after device latency measurements.
-                    // Known limit: a packet batch delayed longer than the 250 ms grace (for example a near-second stall under heavy
-                    // load) lands after this synthesised silence, so its speech is kept but shifted later by the excess delay, and the
-                    // track can run that much past Stop. Retire when the segmenter can cut pauses from the clock without zeros.
-                    if (_anchored && _packets.Count == 0 && now - _audio!.End > TimeSpan.FromMilliseconds(500))
-                        _audio.FillSilence(now - TimeSpan.FromMilliseconds(250));
+                    // The idle threshold, the packet grace and their known limit: TimestampedTrack.Grace.
+                    _audio!.Pulse(Now, _packets.Count != 0);
                 }
             }
         }
@@ -199,7 +180,7 @@ public sealed class LoopbackCapture : ITimestampedCapture, IDisposable
                 if (_audio is not null && !_failed)
                 {
                     FlushPackets();
-                    _audio.FillSilence(boundary);
+                    return _audio.Stop(boundary);
                 }
                 return _audio?.Seal() ?? (CapturedAudio.Empty, TimeSpan.Zero);
             }
