@@ -195,6 +195,37 @@ public class MacAudioTests(ITestOutputHelper output)
         Assert.Equal(1, CaptureDevices.ChannelsInBufferList(list.AsSpan(0, 8 + 16))); // a list cut short is read as far as it goes
     }
 
+    // ---- Dictum's own system-audio device is never a microphone ----
+
+    [Fact]
+    public void The_system_audio_aggregate_is_dropped_by_exact_uid_prefix_and_lookalikes_are_kept()
+    {
+        var aggregate = new InputDevice(TapSession.AggregateUidPrefix + Guid.NewGuid().ToString("N"), "Dictum system audio", IsDefault: true, 2, 48000);
+        var sameName = new InputDevice("BlackHole2ch_UID", "Dictum system audio", IsDefault: false, 2, 48000);
+        var otherCase = new InputDevice(TapSession.AggregateUidPrefix.ToUpperInvariant() + "1", "Upper", IsDefault: false, 2, 48000);
+        var inside = new InputDevice("x." + TapSession.AggregateUidPrefix + "1", "Inside", IsDefault: false, 2, 48000);
+        var kept = CaptureDevices.WithoutSystemAudioDevices([BuiltIn with { IsDefault = false }, aggregate, sameName, otherCase, inside, Usb]);
+        Assert.Equal([BuiltIn with { IsDefault = false }, sameName, otherCase, inside, Usb], kept);
+        // Neither its name, its UID nor its default flag can pick it once it is filtered out (the aggregate was the only default).
+        Assert.Same(sameName, CaptureDevices.Resolve(kept, "Dictum system audio", new RecordingLog()));
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(kept, aggregate.Id, new RecordingLog()));
+    }
+
+    [Fact]
+    public void Inputs_and_List_apply_the_filter_to_what_the_HAL_lists()
+    {
+        var aggregate = new InputDevice(TapSession.AggregateUidPrefix + Guid.NewGuid().ToString("N"), "Dictum system audio", IsDefault: true, 2, 48000);
+        IReadOnlyList<InputDevice> Raw() => [BuiltIn with { IsDefault = false }, aggregate, Usb];
+        var inputs = CaptureDevices.Inputs(Raw);
+        Assert.Equal([BuiltIn with { IsDefault = false }, Usb], inputs);
+        Assert.DoesNotContain(CaptureDevices.List(Raw), d => d.Id.StartsWith(TapSession.AggregateUidPrefix, StringComparison.Ordinal));
+        Assert.Equal(inputs.Select(d => d.Info), CaptureDevices.List(Raw));
+        // Not by UID, not by name, not as the default (it was the only one marked default).
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, aggregate.Id, new RecordingLog()));
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, "Dictum system audio", new RecordingLog()));
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, null, new RecordingLog()));
+    }
+
     [Fact]
     public void An_os_status_shows_its_four_characters_when_printable()
     {
