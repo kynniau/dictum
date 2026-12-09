@@ -10,7 +10,7 @@ namespace Dictum.Tests;
 
 public sealed partial class MeetingsWorkflowUiTests
 {
-    /// <summary>The page shows the drive warning in its platform's words: the approved Windows text, or the Mac's PROPOSED last sentence.</summary>
+    /// <summary>The page shows the drive warning in its platform's words: the approved Windows text, or the Mac's approved last sentence.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

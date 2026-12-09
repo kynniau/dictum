@@ -155,7 +155,7 @@ public sealed class DriveEncryptionCheckTests
         Assert.EndsWith(" " + MeetingsText.DriveWarningWindowsCheck, MeetingsText.APPROVED_DriveWarning, StringComparison.Ordinal);
     }
 
-    /// <summary>The Mac: the approved warning with the PROPOSED 09/12/2026 last sentence in place of the Windows one.</summary>
+    /// <summary>The Mac: the approved warning with the Mac last sentence (APPROVED by the owner 10/12/2026 00:22 AEDT) in place of the Windows one.</summary>
     [Fact]
     public void A_mac_is_not_sent_to_windows_for_the_drive_settings()
     {

@@ -40,8 +40,8 @@ public sealed record PlatformWords(string ThisDevice, string OsName, string Clip
         HelpKeySources: "Dictum reads your key from the keys you add in Dictum (kept in Windows Credential Manager), the .env file or a Windows environment variable. It never saves the key in its settings, and never shows it on screen or writes it in its log.",
         HelpKeyCheck: "To check the key itself, press Check this key beside it in Settings > Clean-up once cloud clean-up is on. If your dictations come back only lightly tidied, check the key.");
 
-    /// <summary>The Mac words, each APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block): do not reword. The one exception is
-    /// <see cref="DriveEncryptionCheck"/>, PROPOSED 09/12/2026 and not yet approved.</summary>
+    /// <summary>The Mac words, each APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block): do not reword. The later addition is
+    /// <see cref="DriveEncryptionCheck"/>, APPROVED by the owner 10/12/2026 00:22 AEDT: do not reword.</summary>
     public static readonly PlatformWords Mac = new(
         // APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block, rows 3, 4, 8, 9 and 11): do not reword.
         ThisDevice: "this Mac",
@@ -53,7 +53,7 @@ public sealed record PlatformWords(string ThisDevice, string OsName, string Clip
         RemoveAnswer: "It deletes its models, recordings, logs, settings, dictionary, corrections, snippets and saved keys and its login item, then closes and moves Dictum.app to the Trash, unless its first warning says it cannot.",
         // APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block, row 7): not shown on a Mac.
         ShowsRemoteDesktopNote: false,
-        // PROPOSED 09/12/2026 (not yet approved): the drive warning's last sentence on a Mac, the approved Windows sentence with the Mac
+        // APPROVED by the owner 10/12/2026 00:22 AEDT (do not reword): the drive warning's last sentence on a Mac, the approved Windows sentence with the Mac
         // word in place of "Windows" (the Mac copy block's rule). True for the startup disk (FileVault) and for an external drive alike.
         DriveEncryptionCheck: "Check the drive’s encryption settings in macOS.");
 }
