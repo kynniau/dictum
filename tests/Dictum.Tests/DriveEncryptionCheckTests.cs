@@ -19,6 +19,9 @@ public sealed class DriveEncryptionCheckTests
 
     private static Run Ok(string output) => new(0, output, "");
 
+    // stat's two lines for a folder on disk3s5 that is not the mount folder.
+    private const string StatOk = "disk3s5 16777234:31611210\ndisk3s5 16777234:17001\n";
+
     [Theory]
     [InlineData("data-volume", "disk3s5", true)]          // the startup disk's Data volume, FileVault on
     [InlineData("external-encrypted", "disk9s1", true)]   // an encrypted external USB SSD
@@ -95,13 +98,20 @@ public sealed class DriveEncryptionCheckTests
     [Fact]
     public void Only_a_clean_device_name_from_stat_is_used()
     {
-        Assert.Equal("disk3s5", DriveEncryptionCheck.Device(Ok("disk3s5\n")));
-        Assert.Equal("disk3s1s1", DriveEncryptionCheck.Device(Ok("disk3s1s1\n")));
-        Assert.Null(DriveEncryptionCheck.Device(Ok("???\n")));                 // what stat prints for an automounted or network volume
-        Assert.Null(DriveEncryptionCheck.Device(Ok("disk3s5 extra\n")));
+        // Two lines, "name device:inode": the folder's, then the mount folder's (/Volumes).
+        const string mounts = "disk3s5 16777234:17001\n";
+        Assert.Equal("disk3s5", DriveEncryptionCheck.Device(Ok("disk3s5 16777234:31611210\n" + mounts)));
+        Assert.Equal("disk3s1s1", DriveEncryptionCheck.Device(Ok("disk3s1s1 16777233:2\n" + mounts)));
+        Assert.Equal("disk9s1", DriveEncryptionCheck.Device(Ok("disk9s1 16777240:17001\n" + mounts))); // the same inode on another device is another folder
+        Assert.Null(DriveEncryptionCheck.Device(Ok(mounts + mounts)));                         // the folder is the mount folder, however the path spelled it
+        Assert.Null(DriveEncryptionCheck.Device(Ok("??? 400858973:336\n" + mounts)));          // what stat prints for an automounted or network volume
+        Assert.Null(DriveEncryptionCheck.Device(Ok("disk3s5 extra 16777234:31611210\n" + mounts)));
+        Assert.Null(DriveEncryptionCheck.Device(Ok("disk3s5 16777234:31611210\n")));           // no line for the mount folder
+        Assert.Null(DriveEncryptionCheck.Device(Ok("disk3s5\n" + mounts)));                    // no identity for the folder
+        Assert.Null(DriveEncryptionCheck.Device(Ok("disk3s5 16777234:31611210\n" + mounts + mounts)));
         Assert.Null(DriveEncryptionCheck.Device(Ok("")));
-        Assert.Null(DriveEncryptionCheck.Device(new Run(1, "disk3s5\n", "stat: No such file or directory")));
-        Assert.Null(DriveEncryptionCheck.Device(new Run(0, "disk3s5\n", "warning")));
+        Assert.Null(DriveEncryptionCheck.Device(new Run(1, "disk3s5 16777234:31611210\n" + mounts, "stat: No such file or directory")));
+        Assert.Null(DriveEncryptionCheck.Device(new Run(0, "disk3s5 16777234:31611210\n" + mounts, "warning")));
         Assert.Null(DriveEncryptionCheck.Device(null));
     }
 
@@ -116,18 +126,18 @@ public sealed class DriveEncryptionCheckTests
             Task<Run?> Fake(ProcessStartInfo start)
             {
                 calls.Add((start.FileName, start.ArgumentList.ToArray()));
-                return Task.FromResult<Run?>(calls.Count == 1 ? Ok("disk3s5\n") : Ok(Sample("data-volume")));
+                return Task.FromResult<Run?>(calls.Count == 1 ? Ok(StatOk) : Ok(Sample("data-volume")));
             }
             // A folder not created yet is checked on its nearest existing ancestor's volume.
             Assert.Equal(true, await DriveEncryptionCheck.FileVault(Path.Combine(folder, "meetings", "new"), Fake));
             Assert.Equal("/usr/bin/stat", calls[0].File);
-            Assert.Equal(["-L", "-f", "%Sd", "--", new DirectoryInfo(folder).FullName], calls[0].Arguments);
+            Assert.Equal(["-L", "-f", "%Sd %d:%i", "--", new DirectoryInfo(folder).FullName, "/Volumes"], calls[0].Arguments);
             Assert.Equal("/usr/sbin/diskutil", calls[1].File);
             Assert.Equal(["info", "-plist", "disk3s5"], calls[1].Arguments);
 
             Assert.Null(await DriveEncryptionCheck.FileVault(folder, _ => Task.FromResult<Run?>(null))); // stat timed out
             var second = 0;
-            Assert.Null(await DriveEncryptionCheck.FileVault(folder, _ => Task.FromResult<Run?>(second++ == 0 ? Ok("disk3s5\n") : null))); // diskutil timed out
+            Assert.Null(await DriveEncryptionCheck.FileVault(folder, _ => Task.FromResult<Run?>(second++ == 0 ? Ok(StatOk) : null))); // diskutil timed out
             Assert.Null(await DriveEncryptionCheck.FileVault(folder, _ => throw new InvalidOperationException("synthetic"))); // the runner throws
         }
         finally { Directory.Delete(folder, true); }
@@ -138,25 +148,34 @@ public sealed class DriveEncryptionCheckTests
     public async Task The_real_check_answers_without_throwing_on_a_mac()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "The FileVault check runs only on macOS.");
-        foreach (var folder in new[] { "/", Path.GetTempPath() })
-            TestContext.Current.SendDiagnosticMessage($"{folder}: {(await DriveEncryptionCheck.Status(folder))?.ToString() ?? "unknown"}");
+        foreach (var real in new[] { "/", Path.GetTempPath() })
+            TestContext.Current.SendDiagnosticMessage($"{real}: {(await DriveEncryptionCheck.Status(real))?.ToString() ?? "unknown"}");
         // A folder on a drive that is not plugged in: never answered for the startup disk that holds /Volumes.
-        Assert.Null(await DriveEncryptionCheck.Status("/Volumes/dictum-no-such-drive-" + Guid.NewGuid().ToString("N") + "/meetings"));
+        var drive = "dictum-no-such-drive-" + Guid.NewGuid().ToString("N");
+        Assert.Null(await DriveEncryptionCheck.Status($"/Volumes/{drive}/meetings"));
+        // The same for any other way of reaching /Volumes: by its other path, and through a link to it.
+        Assert.Null(await DriveEncryptionCheck.Status($"/System/Volumes/Data/Volumes/{drive}/meetings"));
+        var folder = Path.Combine(Path.GetTempPath(), "dictum-drive-check-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(folder, "drives"), "/Volumes");
+            Assert.Null(await DriveEncryptionCheck.Status(Path.Combine(folder, "drives", drive, "meetings")));
+        }
+        finally { Directory.Delete(folder, true); }
     }
 
     /// <summary>
     /// A folder that does not exist yet is not answered for its nearest existing ancestor when a missing part of the path is where
-    /// another volume goes: an unmounted drive under /Volumes, or a link whose target is missing. Neither run reaches stat.
+    /// another volume goes. Here: a link whose target is missing, which never reaches stat. (An unmounted drive under /Volumes is
+    /// recognised from stat's answer: Only_a_clean_device_name_from_stat_is_used, and the real tools in the test above.)
     /// </summary>
     [Fact]
     public async Task A_folder_on_a_volume_that_is_not_there_is_unknown()
     {
         var calls = 0;
-        Task<Run?> Encrypted(ProcessStartInfo start) => Task.FromResult<Run?>(calls++ % 2 == 0 ? Ok("disk3s5\n") : Ok(Sample("data-volume")));
-        Assert.SkipUnless(Directory.Exists("/Volumes"), "/Volumes exists only on macOS.");
-        Assert.Null(await DriveEncryptionCheck.FileVault("/Volumes/dictum-no-such-drive-" + Guid.NewGuid().ToString("N") + "/meetings", Encrypted));
-        Assert.Equal(0, calls);
-
+        Task<Run?> Encrypted(ProcessStartInfo start) => Task.FromResult<Run?>(calls++ % 2 == 0 ? Ok(StatOk) : Ok(Sample("data-volume")));
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Links and /Volumes as on a Mac.");
         var folder = Path.Combine(Path.GetTempPath(), "dictum-drive-check-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try

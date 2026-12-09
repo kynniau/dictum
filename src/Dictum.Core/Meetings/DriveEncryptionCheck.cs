@@ -47,25 +47,27 @@ internal static partial class DriveEncryptionCheck
 
     /// <summary>
     /// The Mac check: the device of the volume that actually holds the folder (stat follows firmlinks and mounts, so a folder on a
-    /// mounted external drive names that drive; a folder on a drive that is not mounted is unknown), then that device's diskutil record. No root, no shell, absolute tool
-    /// paths, each run under the deadline. <paramref name="run"/> is the tool runner (a test seam).
+    /// mounted external drive names that drive; a folder on a drive that is not mounted is unknown), then that device's diskutil
+    /// record. No root, no shell, absolute tool paths, each run under the deadline. <paramref name="run"/> is the tool runner (a
+    /// test seam).
     /// </summary>
     internal static async Task<bool?> FileVault(string folder, Func<ProcessStartInfo, Task<ToolRun?>> run)
     {
         try
         {
             // The folder may not exist yet: its nearest existing ancestor names the volume it would be created on, except where a
-            // missing part of the path is where another volume goes. A link whose target is missing, or a name directly under /Volumes
-            // (a drive that is not plugged in), would otherwise be answered for the startup disk: both are unknown.
+            // missing part of the path is where another volume goes. A link whose target is missing, or a name directly under the
+            // folder macOS mounts drives in (a drive that is not plugged in), would otherwise be answered for the startup disk: both
+            // are unknown. That folder is recognised by what it is, not how the path spells it (stat's second operand; Device).
             var existing = new DirectoryInfo(Path.GetFullPath(folder));
             while (existing is not null && !existing.Exists)
             {
                 if (existing.LinkTarget is not null) return null;
                 existing = existing.Parent;
             }
-            if (existing is null || existing.FullName.TrimEnd('/') == MountRoot) return null;
+            if (existing is null) return null;
             var stat = new ProcessStartInfo("/usr/bin/stat");
-            foreach (var argument in new[] { "-L", "-f", "%Sd", "--", existing.FullName }) stat.ArgumentList.Add(argument);
+            foreach (var argument in new[] { "-L", "-f", "%Sd %d:%i", "--", existing.FullName, MountRoot }) stat.ArgumentList.Add(argument);
             if (Device(await run(stat)) is not { } device) return null;
             var diskutil = new ProcessStartInfo("/usr/sbin/diskutil");
             foreach (var argument in new[] { "info", "-plist", device }) diskutil.ArgumentList.Add(argument);
@@ -74,9 +76,18 @@ internal static partial class DriveEncryptionCheck
         catch { return null; }
     }
 
-    /// <summary>The device name stat printed ("disk3s5"); null for anything else, such as "???" for a network or automounted volume.</summary>
-    internal static string? Device(ToolRun? stat) =>
-        stat is { ExitCode: 0, Errors.Length: 0 } run && DeviceName().IsMatch(run.Output.Trim()) ? run.Output.Trim() : null;
+    /// <summary>
+    /// The device name stat printed for the folder ("disk3s5"), from its two lines "name device:inode": the folder's, then the mount
+    /// folder's. Null for anything else: a name such as "???" (a network or automounted volume), or a folder that IS the mount folder
+    /// (the same device:inode under any spelling: /volumes, /System/Volumes/Data/Volumes, a link to it).
+    /// </summary>
+    internal static string? Device(ToolRun? stat)
+    {
+        if (stat is not { ExitCode: 0, Errors.Length: 0 } run) return null;
+        var lines = run.Output.TrimEnd('\n').Split('\n');
+        if (lines.Length != 2 || StatLine().Match(lines[0]) is not { Success: true } folder || StatLine().Match(lines[1]) is not { Success: true } mounts) return null;
+        return folder.Groups[2].Value != mounts.Groups[2].Value && DeviceName().IsMatch(folder.Groups[1].Value) ? folder.Groups[1].Value : null;
+    }
 
     /// <summary>
     /// The answer in <c>diskutil info -plist {device}</c>'s output, read as a property list: true only when the record is for that device,
@@ -123,6 +134,9 @@ internal static partial class DriveEncryptionCheck
         catch (OperationCanceledException) { process.Kill(true); return null; }
         return new ToolRun(process.ExitCode, await output, await errors);
     }
+
+    [GeneratedRegex(@"^(\S+) ([0-9]+:[0-9]+)$", RegexOptions.CultureInvariant)]
+    private static partial Regex StatLine();
 
     [GeneratedRegex(@"^disk[0-9]+(s[0-9]+)+$", RegexOptions.CultureInvariant)]
     private static partial Regex DeviceName();
