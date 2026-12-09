@@ -10,6 +10,8 @@ public sealed class MediaFoundationDecoder(TimeSpan? maximumDuration = null) : I
 {
     private readonly WavOnlyDecoder _boundedDecoder = new(maximumDuration);
 
+    public IReadOnlyList<string> Extensions { get; } = [".wav", ".mp3", ".m4a", ".mp4", ".flac", ".wma", ".aac"];
+
     public CapturedAudio Decode(string path) => Decode(path, CancellationToken.None);
 
     public CapturedAudio Decode(string path, CancellationToken cancellationToken)

@@ -17,8 +17,10 @@ namespace Dictum.Platform;
 /// <param name="HelpAddKeyParagraph">Settings > Help, "How do I turn on cloud clean-up?": the paragraph directly above "To add a key for cloud clean-up…" (approve-api-keys.md row 40). Null where the platform has no credential store yet: the paragraph is then not shown.</param>
 /// <param name="HelpKeySources">The same answer's last paragraph (row 44). Null: the approved 22/10/2026 paragraph, "Dictum reads your key only from the .env file (or from a Windows environment variable). …", stays.</param>
 /// <param name="HelpKeyCheck">The same answer's "When Dictum has found your key…" paragraph, its last sentence (row 45). Null: the approved 22/10/2026 sentence, "Dictum cannot check that the key itself is right: …", stays.</param>
+/// <param name="DriveEncryptionCheck">The last sentence of Settings > Meetings' drive warning (<c>MeetingsText.DriveWarning(PlatformWords)</c>). Null: the approved 05/11/2026 warning stays whole, ending "Check the drive’s encryption settings in Windows."</param>
 public sealed record PlatformWords(string ThisDevice, string OsName, string ClipboardHistoryCaption, string RemoveAnswer, bool ShowsRemoteDesktopNote,
-    string? WaitingForKeyEnding = null, string? HelpAddKeyParagraph = null, string? HelpKeySources = null, string? HelpKeyCheck = null)
+    string? WaitingForKeyEnding = null, string? HelpAddKeyParagraph = null, string? HelpKeySources = null, string? HelpKeyCheck = null,
+    string? DriveEncryptionCheck = null)
 {
     /// <summary>The approved Windows words, unchanged (each was approved where it was written before this seam existed).</summary>
     public static readonly PlatformWords Windows = new(
@@ -38,7 +40,8 @@ public sealed record PlatformWords(string ThisDevice, string OsName, string Clip
         HelpKeySources: "Dictum reads your key from the keys you add in Dictum (kept in Windows Credential Manager), the .env file or a Windows environment variable. It never saves the key in its settings, and never shows it on screen or writes it in its log.",
         HelpKeyCheck: "To check the key itself, press Check this key beside it in Settings > Clean-up once cloud clean-up is on. If your dictations come back only lightly tidied, check the key.");
 
-    /// <summary>The Mac words, each APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block): do not reword.</summary>
+    /// <summary>The Mac words, each APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block): do not reword. The later addition is
+    /// <see cref="DriveEncryptionCheck"/>, APPROVED by the owner 10/12/2026 00:22 AEDT: do not reword.</summary>
     public static readonly PlatformWords Mac = new(
         // APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block, rows 3, 4, 8, 9 and 11): do not reword.
         ThisDevice: "this Mac",
@@ -49,5 +52,8 @@ public sealed record PlatformWords(string ThisDevice, string OsName, string Clip
         // APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block, row 12): do not reword.
         RemoveAnswer: "It deletes its models, recordings, logs, settings, dictionary, corrections, snippets and saved keys and its login item, then closes and moves Dictum.app to the Trash, unless its first warning says it cannot.",
         // APPROVED by the owner 23/10/2026 14:06 AEDT (Mac copy block, row 7): not shown on a Mac.
-        ShowsRemoteDesktopNote: false);
+        ShowsRemoteDesktopNote: false,
+        // APPROVED by the owner 10/12/2026 00:22 AEDT (do not reword): the drive warning's last sentence on a Mac, the approved Windows sentence with the Mac
+        // word in place of "Windows" (the Mac copy block's rule). True for the startup disk (FileVault) and for an external drive alike.
+        DriveEncryptionCheck: "Check the drive’s encryption settings in macOS.");
 }

@@ -11,6 +11,10 @@ public sealed class WavOnlyDecoder
     public const int MaximumDurationSeconds = 4 * 60 * 60;
     private readonly TimeSpan _maximumDuration;
 
+    public static readonly IReadOnlyList<string> WavExtensions = [".wav"];
+
+    public IReadOnlyList<string> Extensions => WavExtensions;
+
     public WavOnlyDecoder(TimeSpan? maximumDuration = null)
     {
         _maximumDuration = maximumDuration ?? TimeSpan.FromSeconds(MaximumDurationSeconds);
