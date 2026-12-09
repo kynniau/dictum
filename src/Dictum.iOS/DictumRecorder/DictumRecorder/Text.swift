@@ -10,6 +10,8 @@
 // footers, the permission prompts and the earlier-notice message) are APPROVED 09/12/2026 21:07 AEDT (owner, line by
 // line on the consent approval sheet; not reviewed by a lawyer): do not reword. They are phone text, not copies of the
 // desktop's. The arrays and scripts built from them keep their PROPOSED_ names but contain approved text only.
+// The three "all aspects" lines (point 3 keep off and keep on, and the instruction for a recording brought in) are
+// APPROVED 09/12/2026 (owner: "Approve all three"; not reviewed by a lawyer): do not reword.
 
 import Foundation
 
@@ -27,8 +29,8 @@ let APPROVED_PointKeep = "The encrypted file stays on this device until you dele
 /// Point 3 for keep-off, telling people about everything the device does (owner, 09/12/2026: "add the instructions
 /// for all aspects of the app"). It replaces APPROVED_PointProcessing on screen 1, which said only that the computer
 /// makes the transcript; that approved line is still the point shown for a recording brought in with keep off.
-let PROPOSED_PointProcessingAll = "The computer that imports the file makes the transcript and summary, under its own notice. If the on-device transcript is switched on, this device also shows the words, who spoke (worked out by comparing voices), and a draft summary and actions while you review. None of it is saved."
-let PROPOSED_Points = [APPROVED_PointRecord, APPROVED_PointTransfer, PROPOSED_PointProcessingAll, APPROVED_PointKeep]
+let APPROVED_PointProcessingAll = "The computer that imports the file makes the transcript and summary, under its own notice. If the on-device transcript is switched on, this device also shows the words, who spoke (worked out by comparing voices), and a draft summary and actions while you review. None of it is saved."
+let PROPOSED_Points = [APPROVED_PointRecord, APPROVED_PointTransfer, APPROVED_PointProcessingAll, APPROVED_PointKeep]
 
 let APPROVED_How = "How did everyone agree?"
 let APPROVED_Spoken = "Each person said yes"
@@ -46,7 +48,7 @@ let PROPOSED_OpenSettings = "Open Settings"
 
 /// The exact text shown on screen 1, saved in the bundle's confirmation as the script that was shown.
 let PROPOSED_ConsentScript = APPROVED_Agreement + "\n\n" + PROPOSED_Points.joined(separator: "\n")
-let PROPOSED_ScriptVersion = "PROPOSED-ios-2026-12-09-v5"
+let PROPOSED_ScriptVersion = "APPROVED-ios-2026-12-09-v5"
 
 // With "Keep meetings on this device" on (17/11/2026), points 3 and 4 say what is kept, and the script version changes.
 // The points and version above stay for keep-off.
@@ -54,10 +56,10 @@ let APPROVED_PointProcessingKept = "Transcripts and summaries can be made on thi
 let APPROVED_PointKeepKept = "The recording and its notes stay on this device, encrypted and opened with Face ID or the passcode, until you delete them. Cloud copies you make have their own rules."
 /// Point 3 for keep-on, naming each thing made on the device (owner, 09/12/2026, as above). Replaces
 /// APPROVED_PointProcessingKept wherever it was shown.
-let PROPOSED_PointProcessingKeptAll = "This device can make a transcript, work out who spoke by comparing voices, and draft a summary and actions. They are kept on it, encrypted, until you delete them. You choose whether to email the summary and actions to anyone. A computer that imports the file works under its own notice."
-let PROPOSED_PointsKept = [APPROVED_PointRecord, APPROVED_PointTransfer, PROPOSED_PointProcessingKeptAll, APPROVED_PointKeepKept]
+let APPROVED_PointProcessingKeptAll = "This device can make a transcript, work out who spoke by comparing voices, and draft a summary and actions. They are kept on it, encrypted, until you delete them. You choose whether to email the summary and actions to anyone. A computer that imports the file works under its own notice."
+let PROPOSED_PointsKept = [APPROVED_PointRecord, APPROVED_PointTransfer, APPROVED_PointProcessingKeptAll, APPROVED_PointKeepKept]
 let PROPOSED_ConsentScriptKept = APPROVED_Agreement + "\n\n" + PROPOSED_PointsKept.joined(separator: "\n")
-let PROPOSED_ScriptVersionKept = "PROPOSED-ios-2026-12-09-v6"
+let PROPOSED_ScriptVersionKept = "APPROVED-ios-2026-12-09-v6"
 /// Earlier keep-on notices: the approved one of 09/12/2026 and the one before it, which said "This phone records".
 /// Both told the room that transcripts and summaries are made and kept on the device, so their meetings stay covered.
 let PROPOSED_ScriptVersionsKeptEarlier: Set<String> = ["APPROVED-ios-2026-12-09-v4", "PROPOSED-ios-2026-11-17-v2"]

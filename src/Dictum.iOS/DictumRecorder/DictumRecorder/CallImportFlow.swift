@@ -104,7 +104,7 @@ struct ImportView: View {
             }
 
             DictumCard {
-                Text(PROPOSED_ImportAgreementAll)
+                Text(APPROVED_ImportAgreementAll)
                     .font(.body)
                     .foregroundStyle(DictumTheme.text)
 
