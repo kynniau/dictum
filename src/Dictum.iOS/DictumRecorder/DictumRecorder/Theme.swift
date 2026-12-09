@@ -92,7 +92,7 @@ struct DictumTopBar<Trailing: View>: View {
                     .font(.dictumDisplay(.title3))
                     .tracking(-0.3)
                     .foregroundStyle(DictumTheme.text)
-                Text(PROPOSED_RecorderTag)
+                Text(APPROVED_RecorderTag)
                     .font(.footnote)
                     .tracking(0.3)
                     .foregroundStyle(DictumTheme.mutedStrong)

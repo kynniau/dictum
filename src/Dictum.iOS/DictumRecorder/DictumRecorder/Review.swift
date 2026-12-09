@@ -125,7 +125,7 @@ struct ReviewTranscriptView: View {
     var body: some View {
         DictumCard {
             SectionHeader(PROPOSED_ReviewTranscript)
-            Text(kept ? PROPOSED_TranscriptHeadingKept : PROPOSED_TranscriptHeading)
+            Text(kept ? APPROVED_TranscriptHeadingKept : APPROVED_TranscriptHeading)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
 
@@ -167,7 +167,7 @@ struct ReviewTranscriptView: View {
             .frame(maxHeight: 320)
 
             if !labelled.isEmpty {
-                Text(PROPOSED_SpeakersExperimentalNote)
+                Text(APPROVED_SpeakersExperimentalNote)
                     .font(.footnote)
                     .foregroundStyle(DictumTheme.muted)
             }
@@ -430,7 +430,7 @@ struct ReviewSummaryView: View {
             .disabled(!hasWords || waitingForSpeakers || summary.working)
             .accessibilityLabel(summary.state == .done ? PROPOSED_MakeSummaryAgain : PROPOSED_MakeSummary)
 
-            Text(PROPOSED_SummaryExperimentalNote)
+            Text(APPROVED_SummaryExperimentalNote)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
 
@@ -595,7 +595,7 @@ struct ReviewAgreementView: View {
                 .buttonStyle(.dictumSecondary)
                 .accessibilityLabel(APPROVED_EveryoneConfirmed)
             }
-            Text(kept ? APPROVED_ConfirmedNoteKept : PROPOSED_ConfirmedNoteRelease)
+            Text(kept ? APPROVED_ConfirmedNoteKept : APPROVED_ConfirmedNoteRelease)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
         }

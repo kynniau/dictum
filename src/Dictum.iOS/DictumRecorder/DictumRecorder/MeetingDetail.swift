@@ -150,7 +150,7 @@ final class MeetingDetailModel {
             save(force: true)
             transcribe = .idle
         } catch LibraryTranscriber.Failure.needsModel {
-            transcribe = .failed(PROPOSED_TranscribeNeedsModel)
+            transcribe = .failed(APPROVED_TranscribeNeedsModel)
         } catch LibraryTranscriber.Failure.noWords {
             transcribe = .failed(PROPOSED_TranscribeNone)
         } catch LibraryTranscriber.Failure.unavailable {
@@ -729,7 +729,7 @@ struct MeetingDetailView: View {
                 .buttonStyle(.dictumSecondary)
                 .disabled(model.review.summary.working)
                 .accessibilityLabel(model.summaryText.isEmpty ? PROPOSED_MakeSummary : PROPOSED_MakeSummaryAgain)
-                Text(PROPOSED_SummaryExperimentalNote)
+                Text(APPROVED_SummaryExperimentalNote)
                     .font(.footnote)
                     .foregroundStyle(DictumTheme.muted)
             }

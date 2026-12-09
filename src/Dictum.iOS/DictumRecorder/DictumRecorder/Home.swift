@@ -106,7 +106,7 @@ struct HomeView: View {
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(.subheadline)
                     .foregroundStyle(DictumTheme.mutedStrong)
-                Label(PROPOSED_ProofOfConcept, systemImage: "info.circle")
+                Label(APPROVED_ProofOfConcept, systemImage: "info.circle")
                     .font(.footnote)
                     .foregroundStyle(DictumTheme.mutedStrong)
                     .padding(.top, 4)

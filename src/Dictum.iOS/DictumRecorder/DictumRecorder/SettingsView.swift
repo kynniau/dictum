@@ -53,10 +53,10 @@ struct SettingsView: View {
             engineRow(PROPOSED_EngineWhisperTurbo, detail: PROPOSED_NotYetMeasured, selected: false, enabled: false) {}
             if transcript.supported {
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(PROPOSED_OnDeviceTranscriptToggle, isOn: $settings.transcribeOnDevice)
+                    Toggle(APPROVED_OnDeviceTranscriptToggle, isOn: $settings.transcribeOnDevice)
                         .tint(DictumTheme.accent)
-                        .accessibilityLabel(PROPOSED_OnDeviceTranscriptToggle)
-                    Text(settings.keepOnDevice ? PROPOSED_OnDeviceTranscriptNoteKept : PROPOSED_OnDeviceTranscriptNote)
+                        .accessibilityLabel(APPROVED_OnDeviceTranscriptToggle)
+                    Text(settings.keepOnDevice ? APPROVED_OnDeviceTranscriptNoteKept : APPROVED_OnDeviceTranscriptNote)
                         .font(.footnote)
                         .foregroundStyle(DictumTheme.muted)
                 }

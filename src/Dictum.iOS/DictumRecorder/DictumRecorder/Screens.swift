@@ -135,7 +135,7 @@ struct ConsentView: View {
             .accessibilityIdentifier("consent.start")
 
             if !controller.transcript.canStart {
-                Text(PROPOSED_StartNeedsModel)
+                Text(APPROVED_StartNeedsModel)
                     .font(.footnote)
                     .foregroundStyle(DictumTheme.text)
             }
@@ -540,15 +540,15 @@ struct TranscriptSetupView: View {
                                      settings.transcribeOnDevice = on
                                      Task { await transcript.setEnabled(on) }
                                  })) {
-                Text(PROPOSED_OnDeviceTranscriptToggle)
+                Text(APPROVED_OnDeviceTranscriptToggle)
                     .font(.headline)
                     .foregroundStyle(DictumTheme.text)
             }
             .tint(DictumTheme.accent)
             .frame(minHeight: DictumTheme.minTarget)
-            .accessibilityLabel(PROPOSED_OnDeviceTranscriptToggle)
+            .accessibilityLabel(APPROVED_OnDeviceTranscriptToggle)
 
-            Text(settings.keepOnDevice ? PROPOSED_OnDeviceTranscriptNoteKept : PROPOSED_OnDeviceTranscriptNote)
+            Text(settings.keepOnDevice ? APPROVED_OnDeviceTranscriptNoteKept : APPROVED_OnDeviceTranscriptNote)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
 
@@ -603,7 +603,7 @@ struct LiveTranscriptView: View {
     private var status: String {
         switch transcript.live {
         case .preparing: return PROPOSED_TranscriptPreparing
-        case .listening: return PROPOSED_TranscriptListening
+        case .listening: return APPROVED_TranscriptListening
         case .unavailable: return PROPOSED_TranscriptUnavailable
         case let .failed(reason): return String(format: PROPOSED_TranscriptFailed, reason)
         }
@@ -647,9 +647,9 @@ struct SpeakerStatusView: View {
             EmptyView()
         case let .working(fraction):
             VStack(alignment: .leading, spacing: 6) {
-                Text(PROPOSED_SpeakersWorking)
+                Text(APPROVED_SpeakersWorking)
                 ProgressView(value: fraction)
-                    .accessibilityLabel(PROPOSED_SpeakersWorking)
+                    .accessibilityLabel(APPROVED_SpeakersWorking)
                     .accessibilityValue(String(format: PROPOSED_SpeakersProgressValue, Int(fraction * 100)))
             }
         case .unavailable:
