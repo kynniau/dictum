@@ -508,7 +508,10 @@ struct ReviewActionsEditor: View {
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
                         Button {
-                            review.actions.removeAll { $0.id == action.id }
+                            // Read the id before removing: `action` is bound into review.actions, so reading it
+                            // inside removeAll overlaps the write and Swift stops the app (build 2 crash, 05/12/2026).
+                            let id = action.id
+                            review.actions.removeAll { $0.id == id }
                         } label: {
                             Image(systemName: "trash")
                         }
