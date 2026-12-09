@@ -13,10 +13,10 @@ import Foundation
 let APPROVED_Before = "Before you record"
 let APPROVED_Agreement = "Tell everyone what you plan to record and how you will use it. Explain the four points below. Ask each person if they agree. Do not record unless everyone clearly agrees."
 
-let PROPOSED_PointRecord = "This phone records the sound in the room and encrypts it as it records. No sound is stored in the clear."
+let PROPOSED_PointRecord = "This device records the sound in the room and encrypts it as it records. No sound is stored in the clear."
 let PROPOSED_PointTransfer = "The encrypted file is moved to your computer by you. Nothing is sent anywhere by this app."
 let PROPOSED_PointProcessing = "Transcripts and summaries are made on the computer that imports the file, under its own notice."
-let PROPOSED_PointKeep = "The encrypted file stays on this phone until you delete it. Cloud copies you make have their own rules."
+let PROPOSED_PointKeep = "The encrypted file stays on this device until you delete it. Cloud copies you make have their own rules."
 
 /// The four phone points, in the order shown on screen 1.
 let PROPOSED_Points = [PROPOSED_PointRecord, PROPOSED_PointTransfer, PROPOSED_PointProcessing, PROPOSED_PointKeep]
@@ -37,7 +37,7 @@ let PROPOSED_OpenSettings = "Open Settings"
 
 /// The exact text shown on screen 1, saved in the bundle's confirmation as the script that was shown.
 let PROPOSED_ConsentScript = APPROVED_Agreement + "\n\n" + PROPOSED_Points.joined(separator: "\n")
-let PROPOSED_ScriptVersion = "PROPOSED-ios-2026-11-08-v1"
+let PROPOSED_ScriptVersion = "PROPOSED-ios-2026-12-09-v3"
 
 // With "Keep meetings on this device" on (17/11/2026), points 3 and 4 say what is kept, and the script version changes.
 // The points and version above stay for keep-off.
@@ -45,7 +45,10 @@ let PROPOSED_PointProcessingKept = "Transcripts and summaries can be made on thi
 let PROPOSED_PointKeepKept = "The recording and its notes stay on this device, encrypted and opened with Face ID or the passcode, until you delete them. Cloud copies you make have their own rules."
 let PROPOSED_PointsKept = [PROPOSED_PointRecord, PROPOSED_PointTransfer, PROPOSED_PointProcessingKept, PROPOSED_PointKeepKept]
 let PROPOSED_ConsentScriptKept = APPROVED_Agreement + "\n\n" + PROPOSED_PointsKept.joined(separator: "\n")
-let PROPOSED_ScriptVersionKept = "PROPOSED-ios-2026-11-17-v2"
+let PROPOSED_ScriptVersionKept = "PROPOSED-ios-2026-12-09-v4"
+/// The keep-on notice before 09/12/2026, which said "This phone records" (owner: "change this phone to this device
+/// everywhere"). Meetings made under it were told the same thing about transcripts, so they stay covered.
+let PROPOSED_ScriptVersionKeptEarlier = "PROPOSED-ios-2026-11-17-v2"
 
 /// The points shown, and the script and version recorded, for the keep setting in force when Start is tapped.
 func PROPOSED_PointsFor(keep: Bool) -> [String] { keep ? PROPOSED_PointsKept : PROPOSED_Points }
@@ -59,7 +62,7 @@ let PROPOSED_ElapsedLabel = "Elapsed time"
 let PROPOSED_InputLevel = "Input level"
 /// "{0} percent" for VoiceOver on the input level bar.
 let PROPOSED_InputLevelValue = "%d percent"
-let PROPOSED_NoSoundDetected = "No sound is reaching the microphone. Check the phone is not being controlled from another device and that the microphone is allowed."
+let PROPOSED_NoSoundDetected = "No sound is reaching the microphone. Check the device is not being controlled from another device and that the microphone is allowed."
 let PROPOSED_Stop = "Stop and seal"
 let PROPOSED_Sealing = "Sealing…"
 /// Shown only when the system ended an interruption (for example a phone call) without allowing capture to resume.
@@ -87,13 +90,13 @@ let PROPOSED_RecoverHeading = "A recording was cut short"
 let PROPOSED_RecoverBody = "The app closed before the recording was sealed. The part that was captured is encrypted and can still be sealed and imported."
 let PROPOSED_RecoverSeal = "Seal what was captured"
 let PROPOSED_RecoverNothing = "Nothing was captured before the app closed, so there is nothing to seal."
-let PROPOSED_RecoverNoKey = "This recording cannot be sealed because its key is no longer on this phone."
+let PROPOSED_RecoverNoKey = "This recording cannot be sealed because its key is no longer on this device."
 
 // MARK: - Errors
 
 let PROPOSED_FailedHeading = "Something went wrong"
 let PROPOSED_StartFailed = "Recording could not start. Nothing was captured."
-let PROPOSED_SealFailed = "The recording could not be sealed. The encrypted part stays on this phone and will be offered for sealing next time the app opens."
+let PROPOSED_SealFailed = "The recording could not be sealed. The encrypted part stays on this device and will be offered for sealing next time the app opens."
 let PROPOSED_CaptureFailed = "Capture stopped early because the encrypted file could not be written. What was captured before then has been sealed."
 let PROPOSED_NoMicrophone = "No microphone is available on this device."
 let PROPOSED_BackToStart = "Back to start"
@@ -463,7 +466,7 @@ let PROPOSED_TestModeNoCode = "The code could not be saved. Meetings will get a 
 let PROPOSED_HostVoiceTitle = "Your voice"
 let PROPOSED_HostVoiceRowNote = "Record a short sample once, so your own lines in each meeting's transcript show your name."
 let PROPOSED_HostVoiceIntro = "Read the passage below aloud in your normal voice for about 30 seconds. After that, in each meeting, the speaker whose voice matches yours is shown with the name you type here."
-let PROPOSED_HostVoicePrivacy = "Dictum Recorder keeps a voice-print, a list of numbers made from your voice, not the recording. The recording is discarded as soon as the voice-print is made. The voice-print stays on this phone, is never put in a meeting file, and you can remove it here at any time."
+let PROPOSED_HostVoicePrivacy = "Dictum Recorder keeps a voice-print, a list of numbers made from your voice, not the recording. The recording is discarded as soon as the voice-print is made. The voice-print stays on this device, is never put in a meeting file, and you can remove it here at any time."
 let PROPOSED_HostVoiceNameField = "Name to show for you"
 let PROPOSED_HostVoicePassageHeading = "Read this aloud"
 let PROPOSED_HostVoicePassage = "On most mornings I make a cup of tea before I open the window and check the weather. If the sky is clear, I walk to the shops to buy bread, milk and a few pieces of fruit. Along the way I pass a small park where children play and dogs chase each other across the grass. Later I sort the post, water the plants on the back step, and write a short list of the jobs I would like to finish before dinner."
@@ -477,13 +480,13 @@ let PROPOSED_HostVoiceWorking = "Making your voice-print…"
 let PROPOSED_HostVoiceNotEnough = "Not enough speech was heard to make a voice-print. Find a quiet place and try again."
 let PROPOSED_HostVoiceUnavailable = "The voice model is not in this build, so a voice-print cannot be made."
 let PROPOSED_HostVoiceInterrupted = "Recording was interrupted, so nothing was kept. Try again."
-let PROPOSED_HostVoiceSaveFailed = "The voice-print could not be saved on this phone. Try again."
+let PROPOSED_HostVoiceSaveFailed = "The voice-print could not be saved on this device. Try again."
 /// "{0}" is the name the user typed.
 let PROPOSED_HostVoiceSavedAs = "Your voice is set up. The matching speaker in each meeting is shown as \u{201C}%@\u{201D}."
 let PROPOSED_HostVoiceAgain = "Do it again"
 let PROPOSED_HostVoiceRemove = "Remove my voice"
 let PROPOSED_HostVoiceRemoveTitle = "Remove your voice-print?"
-let PROPOSED_HostVoiceRemoveMessage = "This deletes the voice-print and the name from this phone. Names already given in kept meetings stay as they are."
+let PROPOSED_HostVoiceRemoveMessage = "This deletes the voice-print and the name from this device. Names already given in kept meetings stay as they are."
 let PROPOSED_HostVoiceRemoveFailed = "The voice-print could not be removed. Try again."
 let PROPOSED_FactHostVoice = "Your voice"
 let PROPOSED_FactHostVoiceNone = "Not set up"
@@ -495,9 +498,9 @@ let PROPOSED_FactHostVoiceNoMatch = "Set up; no match (nearest distance %.3f)"
 
 // "Your words": fixes for names and terms the phone keeps getting wrong (Settings and a kept meeting; 18/11/2026).
 let PROPOSED_YourWordsTitle = "Your words"
-let PROPOSED_YourWordsRowNote = "Fix names and terms the phone keeps writing wrongly."
-let PROPOSED_YourWordsIntro = "When the phone keeps writing a name or a term wrongly, add it here. After each transcription, the words on the left are changed to the words on the right."
-let PROPOSED_YourWordsHeardField = "The phone writes"
+let PROPOSED_YourWordsRowNote = "Fix names and terms the device keeps writing wrongly."
+let PROPOSED_YourWordsIntro = "When the device keeps writing a name or a term wrongly, add it here. After each transcription, the words on the left are changed to the words on the right."
+let PROPOSED_YourWordsHeardField = "The device writes"
 let PROPOSED_YourWordsMeantField = "It should say"
 let PROPOSED_YourWordsAdd = "Add"
 let PROPOSED_YourWordsListHeading = "Your fixes"
@@ -507,10 +510,10 @@ let PROPOSED_YourWordsPair = "\u{201C}%@\u{201D} becomes \u{201C}%@\u{201D}"
 /// "{0}" is what the phone writes.
 let PROPOSED_YourWordsRemove = "Remove the fix for \u{201C}%@\u{201D}"
 let PROPOSED_YourWordsRisk = "A fix is made every time those words appear, even when someone really said them. Short everyday words are best left out."
-let PROPOSED_YourWordsPrivacy = "This list stays on this phone and is never put in a meeting file. You can remove a fix here at any time. Transcripts already made keep the words they have."
+let PROPOSED_YourWordsPrivacy = "This list stays on this device and is never put in a meeting file. You can remove a fix here at any time. Transcripts already made keep the words they have."
 let PROPOSED_YourWordsFull = "The list is full. Remove a fix to add another."
-let PROPOSED_YourWordsSaveFailed = "Your words could not be saved on this phone. Try again."
-let PROPOSED_FixLineHint = "Tap a line to fix words the phone got wrong."
+let PROPOSED_YourWordsSaveFailed = "Your words could not be saved on this device. Try again."
+let PROPOSED_FixLineHint = "Tap a line to fix words the device got wrong."
 let PROPOSED_FixLineAction = "Opens this line so you can fix its words"
 let PROPOSED_FixLineTitle = "Fix this line"
 let PROPOSED_FixLineField = "What was said"
@@ -518,7 +521,7 @@ let PROPOSED_FixLineNote = "Change only the words that are wrong. The recording 
 let PROPOSED_FixLineSave = "Save"
 let PROPOSED_FixAlways = "Always fix this"
 /// "{0}" is what the phone wrote, "{1}" what it should say.
-let PROPOSED_FixAlwaysNote = "Every time the phone writes \u{201C}%@\u{201D}, it is changed to \u{201C}%@\u{201D}: in the rest of this meeting and in every transcript made from now on, even when someone really said those words. The fix is kept in Your words in Settings, where you can remove it."
+let PROPOSED_FixAlwaysNote = "Every time the device writes \u{201C}%@\u{201D}, it is changed to \u{201C}%@\u{201D}: in the rest of this meeting and in every transcript made from now on, even when someone really said those words. The fix is kept in Your words in Settings, where you can remove it."
 let PROPOSED_FixNotKept = "The line was fixed, but the fix could not be added to Your words."
 let PROPOSED_FactYourWords = "Your words fixes made"
 
@@ -526,7 +529,7 @@ let PROPOSED_FactYourWords = "Your words fixes made"
 // Whisper test: test builds only, never in a release (a kept meeting; 18/11/2026).
 let PROPOSED_WhisperTrialButton = "Test: transcribe again with Whisper"
 let PROPOSED_WhisperTrialTitle = "Transcribe again with Whisper? (test)"
-let PROPOSED_WhisperTrialMessage = "This is a test. The meeting is transcribed again on this phone with the Whisper model you copied here, and the new transcript replaces this one. Speaker names you typed are removed, because the speakers are numbered afresh. The summary and actions stay as they are. Keep this screen open until it finishes."
+let PROPOSED_WhisperTrialMessage = "This is a test. The meeting is transcribed again on this device with the Whisper model you copied here, and the new transcript replaces this one. Speaker names you typed are removed, because the speakers are numbered afresh. The summary and actions stay as they are. Keep this screen open until it finishes."
 let PROPOSED_WhisperTrialConfirm = "Replace the transcript (test)"
 let PROPOSED_WhisperTrialLoading = "Whisper test: loading the model…"
 /// "{0}" is the piece being transcribed, "{1}" how many pieces there are.
@@ -534,7 +537,7 @@ let PROPOSED_WhisperTrialPiece = "Whisper test: piece %d of %d…"
 /// "{0}" time taken, "{1}" recording length, "{2}" seconds to load the model, "{3}" peak memory in MB, "{4}" thermal state.
 let PROPOSED_WhisperTrialNote = "Whisper test: took %@ for a %@ recording (model load %.1f s). Peak memory %@ MB. Thermal state at the end: %@."
 let PROPOSED_WhisperTrialMemoryUnknown = "unknown"
-let PROPOSED_WhisperTrialMissing = "Whisper test: the model files are not on this phone. Copy turbo-encoder.int8.onnx, turbo-decoder.int8.onnx and turbo-tokens.txt into Library/Application Support/WhisperTrial in the app's container to try it."
+let PROPOSED_WhisperTrialMissing = "Whisper test: the model files are not on this device. Copy turbo-encoder.int8.onnx, turbo-decoder.int8.onnx and turbo-tokens.txt into Library/Application Support/WhisperTrial in the app's container to try it."
 let PROPOSED_WhisperTrialNotLoaded = "Whisper test: the model could not be loaded."
 let PROPOSED_WhisperTrialNoLibrary = "Whisper test: this build does not include the speech library."
 let PROPOSED_WhisperTrialStopped = "Whisper test: stopped. The transcript was not changed."

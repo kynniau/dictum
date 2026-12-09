@@ -18,7 +18,7 @@ let PROPOSED_ImportButton = "Bring in a recording"
 let PROPOSED_ImportHeading = "Before you bring in a recording"
 let PROPOSED_ImportAgreement = "Only bring in a recording when everyone on it was told it was being recorded and agreed. If you are not sure, do not bring it in."
 
-let PROPOSED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this phone. No sound is stored in the clear by this app."
+let PROPOSED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
 let PROPOSED_ImportPointOriginal = "The recording you chose stays where it is, for example in Notes or Files, and is not encrypted by this app. Delete it there yourself if you do not want it kept."
 let PROPOSED_ImportPoints = [PROPOSED_ImportPointCopy, PROPOSED_PointTransfer, PROPOSED_PointProcessing, PROPOSED_ImportPointOriginal]
 let PROPOSED_ImportPointsKept = [PROPOSED_ImportPointCopy, PROPOSED_PointTransfer, PROPOSED_PointProcessingKept, PROPOSED_ImportPointOriginal]
@@ -35,8 +35,10 @@ let PROPOSED_ImportUnreadable = "That file could not be read as a sound recordin
 let PROPOSED_ImportFailed = "The recording could not be brought in. The file you chose has not been changed."
 let PROPOSED_ImportBusy = "That recording was not brought in because the app was busy. Share it again from this screen."
 
-let PROPOSED_ImportScriptVersion = "PROPOSED-ios-import-2026-11-18-v1"
-let PROPOSED_ImportScriptVersionKept = "PROPOSED-ios-import-kept-2026-11-18-v1"
+let PROPOSED_ImportScriptVersion = "PROPOSED-ios-import-2026-12-09-v2"
+let PROPOSED_ImportScriptVersionKept = "PROPOSED-ios-import-kept-2026-12-09-v2"
+/// The keep-on import notice before 09/12/2026 ("on this phone"); same coverage as the current one.
+let PROPOSED_ImportScriptVersionKeptEarlier = "PROPOSED-ios-import-kept-2026-11-18-v1"
 
 // MARK: - The notice recorded with a recording brought in
 
@@ -75,9 +77,9 @@ enum ImportNotice {
 /// keep-off notices say the computer makes them) is never transcribed on the phone.
 enum OnDeviceNotice {
     /// Notices that tell the people in the meeting about transcripts on this device.
-    static let told: Set<String> = [PROPOSED_ScriptVersionKept]
+    static let told: Set<String> = [PROPOSED_ScriptVersionKept, PROPOSED_ScriptVersionKeptEarlier]
     /// Notices that cover it in the owner's test mode only.
-    static let testOnly: Set<String> = [PROPOSED_ImportScriptVersionKept]
+    static let testOnly: Set<String> = [PROPOSED_ImportScriptVersionKept, PROPOSED_ImportScriptVersionKeptEarlier]
 
     /// `history` is the bundle's recorded script versions, oldest first; the first is the notice it was made under.
     static func covers(_ history: [String], testMode: Bool) -> Bool {
@@ -277,6 +279,17 @@ enum CallImportSelfCheck {
         // Which notices allow a transcript on this device.
         check("on-device: the keep-on room notice", OnDeviceNotice.covers([PROPOSED_ScriptVersionKept], testMode: false), true)
         check("on-device: the keep-on room notice, test mode on", OnDeviceNotice.covers([PROPOSED_ScriptVersionKept], testMode: true), true)
+        check("on-device: meetings kept under the earlier keep-on notice stay covered",
+              OnDeviceNotice.covers([PROPOSED_ScriptVersionKeptEarlier], testMode: false), true)
+        check("on-device: the earlier brought-in notice stays test-only",
+              [OnDeviceNotice.covers([PROPOSED_ImportScriptVersionKeptEarlier], testMode: false),
+               OnDeviceNotice.covers([PROPOSED_ImportScriptVersionKeptEarlier], testMode: true)], [false, true])
+        check("notice: the changed wording has new versions",
+              [PROPOSED_ScriptVersionKept == PROPOSED_ScriptVersionKeptEarlier,
+               PROPOSED_ImportScriptVersionKept == PROPOSED_ImportScriptVersionKeptEarlier], [false, false])
+        check("notice: no point says phone (the app runs on iPad too)",
+              (PROPOSED_PointsKept + PROPOSED_Points + ImportNotice.points(keep: true) + ImportNotice.points(keep: false))
+                .filter { $0.lowercased().contains("phone") }, [])
         check("on-device: a recording brought in is not covered outside test mode",
               OnDeviceNotice.covers([ImportNotice.version(keep: true)], testMode: false), false)
         check("on-device: a recording brought in is covered in test mode",
