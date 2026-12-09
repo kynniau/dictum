@@ -49,13 +49,16 @@ internal sealed partial class MeetingsWindow : Window
     private MeetingsEntries? _entries;
     private Button? _importButton;
 
+    private readonly IReadOnlyList<string> _importExtensions;
     private readonly Func<bool> _canRecord;
     private readonly Action<Func<float>?, PillView> _presentRecording;
 
     public MeetingsWindow(MeetingsHost host, Func<bool>? canRecord = null,
-        Action<Func<float>?, PillView>? presentRecording = null)
+        Action<Func<float>?, PillView>? presentRecording = null, IReadOnlyList<string>? importExtensions = null)
     {
         _host = host;
+        // Without the platform decoder's list, offer WAV only: never a format nothing is known to read.
+        _importExtensions = importExtensions ?? Dictum.Meetings.Import.WavOnlyDecoder.WavExtensions;
         _canRecord = canRecord ?? (() => true);
         _presentRecording = presentRecording ?? ((_, _) => { });
         Title = PROPOSED_Meetings;
@@ -196,6 +199,9 @@ internal sealed partial class MeetingsWindow : Window
         if (_activeImport is { IsCompleted: false } && _importRoute is not null && _importRoute != _host.ProcessingRoute()) _importCancellation?.Cancel();
     }
 
+    /// <summary>The picker's patterns for a decoder's extensions, in the decoder's order.</summary>
+    internal static IReadOnlyList<string> ImportPatterns(IReadOnlyList<string> extensions) => [.. extensions.Select(e => "*" + e)];
+
     private async Task PickImport()
     {
         if (_host.ChooseImport is { } choose)
@@ -204,7 +210,7 @@ internal sealed partial class MeetingsWindow : Window
             return;
         }
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = PROPOSED_Import, AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ["*.wav", "*.mp3", "*.m4a", "*.mp4", "*.flac", "*.wma", "*.aac"] }] });
+            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ImportPatterns(_importExtensions) }] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) BeginImportAgreement(path);
     }
     internal void BeginImportAgreement(string path, Action<Agreement?>? bundleConfirmation = null, Func<Control>? origin = null)

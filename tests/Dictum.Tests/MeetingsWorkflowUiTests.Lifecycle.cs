@@ -399,6 +399,7 @@ public sealed partial class MeetingsWorkflowUiTests
     private sealed class Decoder : Dictum.Platform.IAudioDecoder
     {
         public int Calls;
+        public IReadOnlyList<string> Extensions => [".wav"];
         public CapturedAudio Decode(string path) { Calls++; return new(new float[1600], 0); }
     }
 

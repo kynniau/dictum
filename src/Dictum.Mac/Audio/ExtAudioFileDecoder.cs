@@ -16,6 +16,9 @@ public sealed class ExtAudioFileDecoder(TimeSpan? maximumDuration = null) : IAud
     // The 4-hour cap (and its simplification note), downmix, MonoResampler and cancellation checks are all WavOnlyDecoder's.
     private readonly WavOnlyDecoder _boundedDecoder = new(maximumDuration);
 
+    // No .wma: see the type summary. The import picker offers exactly these.
+    public IReadOnlyList<string> Extensions { get; } = [".wav", ".mp3", ".m4a", ".mp4", ".flac", ".aac"];
+
     public CapturedAudio Decode(string path) => Decode(path, CancellationToken.None);
 
     public CapturedAudio Decode(string path, CancellationToken cancellationToken)

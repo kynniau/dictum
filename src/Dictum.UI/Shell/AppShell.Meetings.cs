@@ -26,7 +26,7 @@ public sealed partial class AppShell
     internal void PauseMeetingFromPill() => _meetingsWindow?.PauseFromPill();
     internal void StopMeetingFromPill() => _meetingsWindow?.StopFromPill();
     internal MeetingsWindow CreateMeetingsWindow(MeetingsHost host) =>
-        _meetingsWindow = new MeetingsWindow(host, () => DictationIdle, PresentMeeting);
+        _meetingsWindow = new MeetingsWindow(host, () => DictationIdle, PresentMeeting, Platform.AudioDecoder.Extensions);
 
     internal void ConfigureMeetingsShutdown(IClassicDesktopStyleApplicationLifetime? lifetime)
     {
