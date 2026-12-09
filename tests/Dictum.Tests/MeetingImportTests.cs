@@ -416,11 +416,13 @@ public sealed class MeetingImportTests
 
     private sealed class FixedDecoder(string wav) : IAudioDecoder
     {
+        public IReadOnlyList<string> Extensions => [".wav"];
         public CapturedAudio Decode(string path) => new WavOnlyDecoder().Decode(wav);
     }
 
     private sealed class CancellingDecoder(CancellationTokenSource cancel) : IAudioDecoder
     {
+        public IReadOnlyList<string> Extensions => [".wav"];
         public CapturedAudio Decode(string path) => throw new InvalidOperationException("Use cancellable decode");
         public CapturedAudio Decode(string path, CancellationToken cancellationToken)
         {

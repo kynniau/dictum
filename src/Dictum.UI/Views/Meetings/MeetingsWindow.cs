@@ -56,6 +56,7 @@ internal sealed partial class MeetingsWindow : Window
         Action<Func<float>?, PillView>? presentRecording = null)
     {
         _host = host;
+        OpenFilePicker = options => StorageProvider.OpenFilePickerAsync(options);
         _canRecord = canRecord ?? (() => true);
         _presentRecording = presentRecording ?? ((_, _) => { });
         Title = PROPOSED_Meetings;
@@ -196,6 +197,13 @@ internal sealed partial class MeetingsWindow : Window
         if (_activeImport is { IsCompleted: false } && _importRoute is not null && _importRoute != _host.ProcessingRoute()) _importCancellation?.Cancel();
     }
 
+    /// <summary>The picker's patterns for a decoder's extensions, in the decoder's order.</summary>
+    internal static IReadOnlyList<string> ImportPatterns(IReadOnlyList<string> extensions) => [.. extensions.Select(e => "*" + e)];
+    /// <summary>The patterns the import picker offers: the host's list, which MeetingsHost.Create takes from the decoder imports use.</summary>
+    internal IReadOnlyList<string> ImportFilterPatterns => ImportPatterns(_host.ImportExtensions);
+    /// <summary>The native file picker; a test replaces it to read the options the Import button passes.</summary>
+    internal Func<FilePickerOpenOptions, Task<IReadOnlyList<IStorageFile>>> OpenFilePicker { get; set; }
+
     private async Task PickImport()
     {
         if (_host.ChooseImport is { } choose)
@@ -203,8 +211,8 @@ internal sealed partial class MeetingsWindow : Window
             if (await choose() is { } chosen) BeginImportAgreement(chosen);
             return;
         }
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = PROPOSED_Import, AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ["*.wav", "*.mp3", "*.m4a", "*.mp4", "*.flac", "*.wma", "*.aac"] }] });
+        var files = await OpenFilePicker(new FilePickerOpenOptions { Title = PROPOSED_Import, AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(PROPOSED_Import) { Patterns = ImportFilterPatterns }] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) BeginImportAgreement(path);
     }
     internal void BeginImportAgreement(string path, Action<Agreement?>? bundleConfirmation = null, Func<Control>? origin = null)
