@@ -44,7 +44,7 @@ internal sealed class MeetingsPage : SettingsPage
         _engine.SelectionChanged += (_, _) => { if (_engine.SelectedIndex >= 0) Write(("meetings.summary_engine", Json(((SummaryEngine)_engine.SelectedIndex).ToString()))); };
         _template.SelectionChanged += (_, _) => { if (!Refreshing && _template.SelectedIndex >= 0 && _template.SelectedIndex < _types.Count) Write(("meetings.summary_type", Json(_types[_template.SelectedIndex].Id))); };
         _model.SelectionChanged += (_, _) => { if (!Refreshing && _model.SelectedIndex >= 0) Write(("meetings.summary_model", Json(_model.SelectedIndex == 0 ? null : _modelFiles[_model.SelectedIndex - 1]))); };
-        _warning = Ui.Stack(8, Ui.Text(APPROVED_DriveWarning), MeetingsWindow.Button(APPROVED_Dismiss, () =>
+        _warning = Ui.Stack(8, Ui.Text(DriveWarning(shell.Platform.Words)), MeetingsWindow.Button(APPROVED_Dismiss, () =>
         {
             try { _host.DismissWarning(); _warning!.IsVisible = false; }
             catch { Say(PROPOSED_Error); }

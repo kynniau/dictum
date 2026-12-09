@@ -115,7 +115,7 @@ internal sealed record MeetingsHost(
                 var meta = store.Read(id) with { Duration = duration };
                 AtomicFile.Write(Path.Combine(root, id.Value, "meta.json"),
                     stream => JsonSerializer.Serialize(stream, meta));
-            }, BitLockerStatus,
+            }, DriveEncryptionCheck.Status,
             () => credentials.Read(dismissal, computer) == "dismissed",
             () => credentials.Write(dismissal, computer, "dismissed"))
         {
@@ -231,35 +231,6 @@ internal sealed record MeetingsHost(
             MeetingProcessingConsent.Check(cancellationToken);
             return reply;
         }
-    }
-
-    private static async Task<bool?> BitLockerStatus(string folder)
-    {
-        if (!OperatingSystem.IsWindows()) return null;
-        // simplification: a non-admin process may not read BitLocker reliably; unknown is never treated as off.
-        try
-        {
-            var drive = Path.GetPathRoot(Path.GetFullPath(folder));
-            if (drive is null || drive.Length != 3 || drive[1] != ':') return null;
-            // A mounted folder or redirected ancestor may belong to a different volume from its drive letter.
-            for (var ancestor = new DirectoryInfo(Path.GetFullPath(folder)); ancestor is not null; ancestor = ancestor.Parent)
-                if (ancestor.Exists && (ancestor.Attributes & FileAttributes.ReparsePoint) != 0) return null;
-            var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            start.ArgumentList.Add("-NoProfile");
-            start.ArgumentList.Add("-NonInteractive");
-            start.ArgumentList.Add("-Command");
-            start.ArgumentList.Add($"$ErrorActionPreference='Stop'; (Get-BitLockerVolume -MountPoint '{drive[..2]}').VolumeStatus.ToString()");
-            using var process = Process.Start(start)!;
-            var output = process.StandardOutput.ReadToEndAsync();
-            var errors = process.StandardError.ReadToEndAsync();
-            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            try { await process.WaitForExitAsync(deadline.Token); }
-            catch (OperationCanceledException) { process.Kill(true); return null; }
-            var status = (await output).Trim();
-            if (process.ExitCode != 0 || (await errors).Length != 0) return null;
-            return status switch { "FullyDecrypted" => false, "FullyEncrypted" => true, _ => null };
-        }
-        catch { return null; }
     }
 }
 
