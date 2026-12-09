@@ -15,14 +15,20 @@ internal sealed record InputDevice(string Id, string Name, bool IsDefault, int C
 /// <summary>The microphones macOS lists: every HAL device with at least one input stream, except Dictum's own system-audio device.</summary>
 internal static class CaptureDevices
 {
-    public static IReadOnlyList<AudioDeviceInfo> List() => [.. Inputs().Select(d => d.Info)];
+    public static IReadOnlyList<AudioDeviceInfo> List() => List(RawInputs);
+
+    /// <summary><see cref="List"/> over <paramref name="raw"/> (the HAL's list; a fixed list in tests).</summary>
+    internal static IReadOnlyList<AudioDeviceInfo> List(Func<IReadOnlyList<InputDevice>> raw) => [.. Inputs(raw).Select(d => d.Info)];
 
     /// <summary>
     /// The microphones Dictum offers and opens: <see cref="RawInputs"/> without the private aggregate device a running
     /// system-audio capture makes (<see cref="IsSystemAudioDevice"/>), which this process sees as an input while it exists.
     /// Settings' list and <see cref="Resolve"/> (by UID, by name, or as the default) both read this, so it is never chosen.
     /// </summary>
-    public static IReadOnlyList<InputDevice> Inputs() => WithoutSystemAudioDevices(RawInputs());
+    public static IReadOnlyList<InputDevice> Inputs() => Inputs(RawInputs);
+
+    /// <summary><see cref="Inputs"/> over <paramref name="raw"/> (the HAL's list; a fixed list in tests).</summary>
+    internal static IReadOnlyList<InputDevice> Inputs(Func<IReadOnlyList<InputDevice>> raw) => WithoutSystemAudioDevices(raw());
 
     /// <summary>Drops every device <see cref="IsSystemAudioDevice"/> names.</summary>
     internal static IReadOnlyList<InputDevice> WithoutSystemAudioDevices(IEnumerable<InputDevice> devices) =>

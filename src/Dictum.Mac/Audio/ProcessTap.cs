@@ -404,28 +404,47 @@ internal sealed unsafe class CoreAudioProcessTap : IProcessTapNative
         return status;
     }
 
+    /// <summary>
+    /// The aggregate device's description as key/value pairs, before <see cref="CreateAggregate"/> turns them into Core
+    /// Foundation objects (a string becomes a CFString, an int a CFNumber, a list of descriptions a CFArray of CFDictionary):
+    /// private, not stacked, no sub-devices, the one tap with drift compensation, not started with the tap.
+    /// </summary>
+    internal static IReadOnlyList<(string Key, object Value)> AggregateDescription(string tapUid, string aggregateUid) =>
+    [
+        (CoreAudioTaps.AggregateName, InternalName),
+        (CoreAudioTaps.AggregateUid, aggregateUid),
+        (CoreAudioTaps.AggregateIsPrivate, 1),
+        (CoreAudioTaps.AggregateIsStacked, 0),
+        (CoreAudioTaps.AggregateTapAutoStart, 0),
+        (CoreAudioTaps.AggregateTapList, new[] { new (string, object)[] { (CoreAudioTaps.SubTapUid, tapUid), (CoreAudioTaps.SubTapDriftCompensation, 1) } }),
+    ];
+
     public int CreateAggregate(string tapUid, string aggregateUid, out uint device)
     {
         var owned = new List<nint>();
-        nint Own(nint cf) { owned.Add(cf); return cf; }
         try
         {
-            var tap = Own(CF.DictionaryOf(
-                (Own(CF.String(CoreAudioTaps.SubTapUid)), Own(CF.String(tapUid))),
-                (Own(CF.String(CoreAudioTaps.SubTapDriftCompensation)), Own(CF.NumberInt32(1)))));
-            var description = Own(CF.DictionaryOf(
-                (Own(CF.String(CoreAudioTaps.AggregateName)), Own(CF.String(InternalName))),
-                (Own(CF.String(CoreAudioTaps.AggregateUid)), Own(CF.String(aggregateUid))),
-                (Own(CF.String(CoreAudioTaps.AggregateIsPrivate)), Own(CF.NumberInt32(1))),
-                (Own(CF.String(CoreAudioTaps.AggregateIsStacked)), Own(CF.NumberInt32(0))),
-                (Own(CF.String(CoreAudioTaps.AggregateTapAutoStart)), Own(CF.NumberInt32(0))),
-                (Own(CF.String(CoreAudioTaps.AggregateTapList)), Own(CF.ArrayOf(tap)))));
-            return CoreAudioTaps.CreateAggregateDevice(description, out device);
+            return CoreAudioTaps.CreateAggregateDevice(ToCF(AggregateDescription(tapUid, aggregateUid), owned), out device);
         }
         finally
         {
             foreach (var cf in owned) if (cf != 0) CF.Release(cf);
         }
+    }
+
+    /// <summary>One value of <see cref="AggregateDescription"/> as a new CF object, added to <paramref name="owned"/> for release.</summary>
+    private static nint ToCF(object value, List<nint> owned)
+    {
+        var cf = value switch
+        {
+            string text => CF.String(text),
+            int number => CF.NumberInt32(number),
+            IReadOnlyList<(string Key, object Value)> pairs => CF.DictionaryOf([.. pairs.Select(p => (ToCF(p.Key, owned), ToCF(p.Value, owned)))]),
+            IReadOnlyList<IReadOnlyList<(string Key, object Value)>> list => CF.ArrayOf([.. list.Select(d => ToCF(d, owned))]),
+            _ => throw new ArgumentException($"No Core Foundation form for {value.GetType().Name}.", nameof(value)),
+        };
+        owned.Add(cf);
+        return cf;
     }
 
     public int CreateIOProc(uint device, nint client, out nint proc) => CoreAudioTaps.CreateIOProcID(device, TapSession.IOProc, client, out proc);

@@ -212,6 +212,21 @@ public class MacAudioTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Inputs_and_List_apply_the_filter_to_what_the_HAL_lists()
+    {
+        var aggregate = new InputDevice(TapSession.AggregateUidPrefix + Guid.NewGuid().ToString("N"), "Dictum system audio", IsDefault: true, 2, 48000);
+        IReadOnlyList<InputDevice> Raw() => [BuiltIn with { IsDefault = false }, aggregate, Usb];
+        var inputs = CaptureDevices.Inputs(Raw);
+        Assert.Equal([BuiltIn with { IsDefault = false }, Usb], inputs);
+        Assert.DoesNotContain(CaptureDevices.List(Raw), d => d.Id.StartsWith(TapSession.AggregateUidPrefix, StringComparison.Ordinal));
+        Assert.Equal(inputs.Select(d => d.Info), CaptureDevices.List(Raw));
+        // Not by UID, not by name, not as the default (it was the only one marked default).
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, aggregate.Id, new RecordingLog()));
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, "Dictum system audio", new RecordingLog()));
+        Assert.Throws<NoMicrophoneException>(() => CaptureDevices.Resolve(inputs, null, new RecordingLog()));
+    }
+
+    [Fact]
     public void An_os_status_shows_its_four_characters_when_printable()
     {
         Assert.Equal("-66680", CoreAudio.Describe(-66680)); // kAudioQueueErr_InvalidDevice

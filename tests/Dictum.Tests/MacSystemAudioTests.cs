@@ -270,6 +270,33 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         Assert.Contains("ten minute limit", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The aggregate device description's keys and values, against the string literals the SDK header defines (AudioHardware.h,
+    /// MacOSX.sdk/System/Library/Frameworks/CoreAudio.framework/Headers, line numbers read from Xcode's SDK on 10/12/2026).
+    /// A misspelt key is ignored by Core Audio, so without this only the opt-in real-audio test would notice.
+    /// </summary>
+    [Fact]
+    public void The_aggregate_description_uses_the_header_keys_and_values()
+    {
+        var description = CoreAudioProcessTap.AggregateDescription("TAP-UID", "AGG-UID");
+        Assert.Equal(
+        [
+            ("name", (object)"Dictum system audio"), // kAudioAggregateDeviceNameKey, AudioHardware.h:1569
+            ("uid", "AGG-UID"),                       // kAudioAggregateDeviceUIDKey, AudioHardware.h:1561
+            ("private", 1),                           // kAudioAggregateDeviceIsPrivateKey, AudioHardware.h:1609
+            ("stacked", 0),                           // kAudioAggregateDeviceIsStackedKey, AudioHardware.h:1618
+            ("tapautostart", 0),                      // kAudioAggregateDeviceTapAutoStartKey, AudioHardware.h:1640
+        ], description.Take(5));
+        Assert.Equal(6, description.Count);
+        Assert.Equal("taps", description[5].Key); // kAudioAggregateDeviceTapListKey, AudioHardware.h:1627
+        var subTap = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyList<(string Key, object Value)>>>(description[5].Value));
+        Assert.Equal(
+        [
+            ("uid", (object)"TAP-UID"), // kAudioSubTapUIDKey, AudioHardware.h:1861
+            ("drift", 1),               // kAudioSubTapDriftCompensationKey, AudioHardware.h:1887
+        ], subTap);
+    }
+
     // ---- The IOProc side ----
 
     [Fact]
