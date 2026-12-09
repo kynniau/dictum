@@ -226,10 +226,27 @@
     </div>
   </section>
 
+  <!-- PROPOSED 09/12/2026 (iPhone lane; new words for Kyle to approve): the whole #iphone section, the "One app for your voice"
+       paragraph and the h3 headings, tables and notes added to #compare (the Dictation table itself is unchanged). Competitor facts were read on each product's own live page on 09/12/2026
+       (sources: scratch verified.md in the iPhone lane); a dash means we did not find it on the pages we checked. -->
+  <section class="section" id="iphone" aria-labelledby="iphone-title">
+    <div class="wrap">
+      <h2 id="iphone-title">Dictum Recorder for iPhone and iPad</h2>
+      <p class="section-intro">Record a meeting on your iPhone or iPad. Dictum Recorder encrypts the sound as it records, and can make the transcript, label who spoke and draft a summary and actions on the device itself. Nothing is sent anywhere by the app. No account, no subscription, and the code is open source.</p>
+      <ul class="roadmap">
+        <li><span class="status status-next">Soon</span><div><h3>On the App Store</h3><p>Dictum Recorder is on its way to the App Store. We will put the link here as soon as it is live.</p></div></li>
+        <li><span class="status status-next">Coming</span><div><h3>Android</h3><p>An Android version is coming. No date yet, because we would rather ship it right.</p></div></li>
+      </ul>
+      <p>Before it records, Dictum Recorder shows you what to tell everyone in the room and asks how they agreed. Recording people without their agreement can be against the law, and the app is built to make asking easy.</p>
+    </div>
+  </section>
+
   <section class="section" id="compare" aria-labelledby="compare-title">
     <div class="wrap">
       <h2 id="compare-title">How it compares</h2>
       <p class="section-intro">The big difference isn’t a feature. It’s where your voice goes.</p>
+      <p><strong>Your conversations stay under your control.</strong> Dictum makes transcripts and summaries on your own device by default, so sensitive conversations with your clients are not sent to anyone else’s servers or used to train anyone’s AI. You decide what is kept, what is deleted and what is shared. That holds across all three jobs Dictum now does: dictation on your computer, meetings on your Windows PC, and recordings on your iPhone and iPad. The cloud options on the computer are off until you choose them, and come with a warning.</p>
+      <h3 id="compare-dictation">Dictation</h3>
       <div class="table-scroll">
         <table class="compare">
           <thead>
@@ -280,28 +297,50 @@
         </table>
       </div>
       <p class="caption compare-note">Checked on 16/10/2026 on each product’s own website or App Store listing and on Microsoft’s documentation; prices are in US dollars as listed there and may have changed since. Dictum’s optional cloud clean-up and cloud speech are off by default and come with a warning.</p>
-    </div>
-  </section>
 
-  <!-- PROPOSED 09/12/2026 (iPhone lane; new words for Kyle to approve): the whole #iphone section and the whole
-       #compare-recorders section. Competitor facts were read on each product's own live page on 09/12/2026
-       (sources: scratch verified.md in the iPhone lane); a dash means we did not find it on the pages we checked. -->
-  <section class="section" id="iphone" aria-labelledby="iphone-title">
-    <div class="wrap">
-      <h2 id="iphone-title">Dictum Recorder for iPhone and iPad</h2>
-      <p class="section-intro">Record a meeting on your iPhone or iPad. Dictum Recorder encrypts the sound as it records, and can make the transcript, label who spoke and draft a summary and actions on the device itself. Nothing is sent anywhere by the app. No account, no subscription, and the code is open source.</p>
-      <ul class="roadmap">
-        <li><span class="status status-next">Soon</span><div><h3>On the App Store</h3><p>Dictum Recorder is on its way to the App Store. We will put the link here as soon as it is live.</p></div></li>
-        <li><span class="status status-next">Coming</span><div><h3>Android</h3><p>An Android version is coming. No date yet, because we would rather ship it right.</p></div></li>
-      </ul>
-      <p>Before it records, Dictum Recorder shows you what to tell everyone in the room and asks how they agreed. Recording people without their agreement can be against the law, and the app is built to make asking easy.</p>
-    </div>
-  </section>
+      <h3 id="compare-meetings">Meeting notes on your computer</h3>
+      <p>Your meeting is transcribed and summarised on your PC, not on someone else’s servers.</p>
+      <div class="table-scroll">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">What</span></th>
+              <th scope="col" class="is-dictum">Dictum Meetings</th>
+              <th scope="col">Otter</th>
+              <th scope="col">Granola</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Price</th>
+              <td class="is-dictum">Free</td>
+              <td>Free plan with 300 transcription minutes a month. Pro US$8.33 per user a month billed yearly.</td>
+              <td>Free Basic plan with limited meeting history. Business $14 per user a month.</td>
+            </tr>
+            <tr>
+              <th scope="row">Where the transcript and summary are made</th>
+              <td class="is-dictum">On your PC, unless you choose a cloud service</td>
+              <td>On Otter’s service, which uses AI service providers</td>
+              <td>On Granola’s service. Its privacy policy says data is stored on Amazon Web Services in the US.</td>
+            </tr>
+            <tr>
+              <th scope="row">Is your meeting used to train AI?</th>
+              <td class="is-dictum">No</td>
+              <td>Its privacy policy lists training its AI on de-identified audio and transcriptions</td>
+              <td>Its privacy policy says it trains on de-identified data, and you can opt out</td>
+            </tr>
+            <tr>
+              <th scope="row">Runs on</th>
+              <td class="is-dictum">Windows. Meetings is not in the Mac version yet.</td>
+              <td>Its pricing page lists iOS and Android apps</td>
+              <td>Its pricing page offers a Mac download</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-  <section class="section" id="compare-recorders" aria-labelledby="compare-recorders-title">
-    <div class="wrap">
-      <h2 id="compare-recorders-title">How Dictum Recorder compares</h2>
-      <p class="section-intro">Most meeting recorders send your recording to their servers to be transcribed and summarised. Dictum Recorder does it on your phone.</p>
+      <h3 id="compare-recorders">Recording in the room</h3>
+      <p>No extra gadget and no subscription: your iPhone or iPad records, and the transcript and summary are made on it.</p>
       <div class="table-scroll">
         <table class="compare">
           <thead>
@@ -310,8 +349,6 @@
               <th scope="col" class="is-dictum">Dictum Recorder</th>
               <th scope="col">Plaud</th>
               <th scope="col">Pocket</th>
-              <th scope="col">Otter</th>
-              <th scope="col">Granola</th>
               <th scope="col">Apple Voice Memos</th>
             </tr>
           </thead>
@@ -321,8 +358,6 @@
               <td class="is-dictum">Free</td>
               <td>Plaud Note or NotePin $159, NotePin S $179. Free plan with 300 transcription minutes a month; Pro $8.33 a month billed yearly.</td>
               <td>Device A$328 (A$164 in a sale on 09/12/2026). Free plan; Pro $19.99 a month billed yearly.</td>
-              <td>Free plan with 300 transcription minutes a month. Pro US$8.33 per user a month billed yearly.</td>
-              <td>Free Basic plan with limited meeting history. Business $14 per user a month.</td>
               <td>Included with iPhone</td>
             </tr>
             <tr>
@@ -331,16 +366,12 @@
               <td>Yes, a Plaud recorder</td>
               <td>Yes, the Pocket recorder</td>
               <td>No</td>
-              <td>No</td>
-              <td>No</td>
             </tr>
             <tr>
               <th scope="row">Where the transcript and summary are made</th>
               <td class="is-dictum">On your iPhone or iPad</td>
               <td>By Plaud’s AI service providers. Its privacy policy says the web and desktop apps need cloud sync.</td>
               <td>By its cloud and AI vendors. Recordings made offline sync when you reconnect.</td>
-              <td>On Otter’s service, which uses AI service providers</td>
-              <td>On Granola’s service. Its privacy policy says data is stored on Amazon Web Services in the US.</td>
               <td>Apple’s guide doesn’t say</td>
             </tr>
             <tr>
@@ -348,8 +379,6 @@
               <td class="is-dictum">No. It never leaves your device unless you send it.</td>
               <td>Not without your explicit consent, says its privacy policy</td>
               <td>Not without your consent, says its privacy policy</td>
-              <td>Its privacy policy lists training its AI on de-identified audio and transcriptions</td>
-              <td>Its privacy policy says it trains on de-identified data, and you can opt out</td>
               <td>&mdash;</td>
             </tr>
             <tr>
@@ -358,22 +387,11 @@
               <td>&mdash;</td>
               <td>Its privacy policy says getting consent is up to you</td>
               <td>&mdash;</td>
-              <td>&mdash;</td>
-              <td>&mdash;</td>
-            </tr>
-            <tr>
-              <th scope="row">Open source</th>
-              <td class="is-dictum">Yes, MIT licence</td>
-              <td>&mdash;</td>
-              <td>&mdash;</td>
-              <td>&mdash;</td>
-              <td>&mdash;</td>
-              <td>&mdash;</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="caption compare-note">Checked on 09/12/2026 on each product’s own website, pricing page or privacy policy, and Apple’s iPhone User Guide. Prices are as listed there: Otter’s are in US dollars, Pocket’s device price in Australian dollars, and the others don’t name a currency. Prices may have changed since. A dash means we did not find it on the pages we checked.</p>
+      <p class="caption compare-note">Meetings and recorder tables checked on 09/12/2026 on each product’s own website, pricing page or privacy policy, and Apple’s iPhone User Guide. Prices are as listed there: Otter’s are in US dollars, Pocket’s device price in Australian dollars, and the others don’t name a currency. Prices may have changed since. A dash means we did not find it on the pages we checked. Dictum and Dictum Recorder are open source under the MIT licence.</p>
     </div>
   </section>
 
