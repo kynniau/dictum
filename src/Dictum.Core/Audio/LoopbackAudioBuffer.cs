@@ -1,18 +1,11 @@
-using Dictum.Audio;
+using NAudio.Wave;
 
-namespace Dictum.Mac.Audio;
+namespace Dictum.Audio;
 
-/// <summary>
-/// The system-audio track's decode, downmix, resample and pause-cut path, with each part's offset on the session clock.
-/// Quiet blocks are delivered too, so an idle track stays continuous without holding speech behind it.
-///
-/// simplification: this is a copy of Dictum.Windows' LoopbackAudioBuffer (src/Dictum.Windows/Audio/LoopbackCapture.cs), taking
-/// <see cref="CaptureFormat"/> instead of NAudio's WaveFormat and without the explicit packet anchors no capture passes; the rest
-/// is line for line the same, so both tracks behave alike in a meeting. Ceiling: a fix to one copy must be made to the other by hand. Trigger to retire: the first change to either
-/// copy, or the Mac loopback being wired in (after PR #119); then move the class to Dictum.Core/Audio, have both platforms use
-/// it, and delete this file. Not done here because this lane may not edit Windows code.
-/// </summary>
-internal sealed class TapAudioBuffer
+/// <summary>Managed streaming decode/downmix/resample path shared with microphone capture.
+/// Quiet blocks are delivered too, so an idle track remains continuous without holding speech behind it.
+/// The one system-audio ("Others") track buffer: Dictum.Windows' LoopbackCapture and Dictum.Mac's ProcessTapCapture both use it.</summary>
+public sealed class LoopbackAudioBuffer
 {
     private readonly SampleEncoding _encoding;
     private readonly int _channels, _inputRate, _align;
@@ -22,8 +15,9 @@ internal sealed class TapAudioBuffer
     private readonly List<float> _pending = new();
     private readonly float[] _block = new float[CaptureBuffer.BlockSamples];
     private int _blockCount;
-    private long _firstSample;
+    private long _firstSample, _receivedSamples;
     private long _segmentOrigin;
+    private readonly List<(long Sample, TimeSpan At)> _anchors = new();
     private TimeSpan _lastStart;
     private SpeechSegmenter? _segmenter;
     private Action<CapturedAudio, CutReason, TimeSpan>? _part;
@@ -36,23 +30,27 @@ internal sealed class TapAudioBuffer
     {
         get
         {
-            var at = _origin + TimeSpan.FromTicks(_firstSample * 625);
+            var anchor = _anchors.LastOrDefault(a => a.Sample <= _firstSample, (Sample: 0L, At: _origin));
+            var at = anchor.At + TimeSpan.FromTicks((_firstSample - anchor.Sample) * 625);
             return at < _lastStart ? _lastStart : at;
         }
     }
     public CaptureProgress Progress => new(_activity, Start);
 
-    public TapAudioBuffer(CaptureFormat format, TimeSpan origin)
+    public LoopbackAudioBuffer(WaveFormat format, TimeSpan origin)
+        : this(SampleDecoder.EncodingOf(format), format.Channels, format.SampleRate, format.BlockAlign, origin) { }
+
+    /// <param name="blockAlign">Bytes per interleaved frame (every sample of one instant).</param>
+    public LoopbackAudioBuffer(SampleEncoding encoding, int channels, int sampleRate, int blockAlign, TimeSpan origin)
     {
-        _encoding = format.Encoding;
-        _channels = Math.Max(1, format.Channels);
-        _inputRate = format.SampleRate;
-        _align = SampleDecoder.BytesPerSample(format.Encoding) * _channels;
-        _resampler = new MonoResampler(format.SampleRate);
+        _encoding = encoding;
+        _channels = channels;
+        _inputRate = sampleRate;
+        _align = blockAlign;
+        _resampler = new MonoResampler(sampleRate);
         _origin = origin;
     }
 
-    /// <summary>Moves the track's start to the first packet's start, once, before any audio is appended.</summary>
     public void Anchor(TimeSpan at)
     {
         if (_inputFrames == 0 && at > _origin) _origin = at;
@@ -81,13 +79,14 @@ internal sealed class TapAudioBuffer
         }
     }
 
-    public void Append(ReadOnlySpan<byte> raw)
+    public void Append(ReadOnlySpan<byte> raw, TimeSpan? packetStart = null)
     {
-        if (_sealed || raw.Length < _align) return;
-        // simplification: bound pre-segmentation and retained speech to ten minutes at 16 kHz (as the Windows loopback).
+        if (_sealed) return;
+        // simplification: bound pre-segmentation and retained speech to ten minutes at 16 kHz.
         if (_pending.Count + raw.Length / _align * 16000L / _inputRate > 16000L * 600)
-            throw new InvalidOperationException("System audio retained audio exceeded the ten minute limit.");
-        raw = raw[..(raw.Length / _align * _align)];
+            throw new InvalidOperationException("Loopback retained audio exceeded the ten minute limit.");
+        // Explicit anchors are monotonic; the capture normally uses only the contiguous sample clock.
+        if (packetStart is { } at) _anchors.Add((_receivedSamples, at < End ? End : at));
         _inputFrames += raw.Length / _align;
         var decoded = new float[raw.Length / SampleDecoder.BytesPerSample(_encoding)];
         var count = SampleDecoder.Decode(raw, _encoding, decoded);
@@ -97,6 +96,7 @@ internal sealed class TapAudioBuffer
         {
             foreach (var sample in samples)
             {
+                _receivedSamples++;
                 _pending.Add(sample);
                 _block[_blockCount++] = sample;
                 if (_blockCount != _block.Length) continue;
@@ -135,6 +135,7 @@ internal sealed class TapAudioBuffer
         _pending.RemoveRange(0, count);
         _firstSample += count;
         _lastStart = offset + TimeSpan.FromTicks(count * 625L);
+        while (_anchors.Count > 1 && _anchors[1].Sample <= _firstSample) _anchors.RemoveAt(0);
         _part!(new CapturedAudio(samples, Peak(samples)), reason, offset);
     }
 

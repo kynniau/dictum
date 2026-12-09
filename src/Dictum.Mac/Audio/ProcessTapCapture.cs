@@ -37,7 +37,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
     private TapSession? _session, _feeding, _latest;
     private Timer? _timer;
     private Stopwatch? _clock;
-    private TapAudioBuffer? _audio;
+    private LoopbackAudioBuffer? _audio;
     private (double Threshold, Action<CapturedAudio, CutReason, TimeSpan> Part)? _segment;
     private TimeSpan _startedAt, _endedAt;
     private int _rate, _align;
@@ -162,7 +162,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
             if (generation != _generation || !_running || _failed) return;
             _rate = format.SampleRate;
             _align = session.Ring!.FrameBytes;
-            _audio = new TapAudioBuffer(format, _startedAt);
+            _audio = new LoopbackAudioBuffer(format.Encoding, format.Channels, format.SampleRate, _align, _startedAt);
             _feeding = session;
             if (_segment is { } segment) _audio.SegmentAtPauses(segment.Threshold, segment.Part);
         }
@@ -268,7 +268,7 @@ internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
                 {
                     // Stopped before the tap reported a format: the track is silence from Start to Stop. A 16 kHz mono Float32
                     // buffer passes the zeros through unresampled.
-                    _audio = new TapAudioBuffer(new CaptureFormat(SampleEncoding.Float32, 1, MonoResampler.WhisperRate), _startedAt);
+                    _audio = new LoopbackAudioBuffer(SampleEncoding.Float32, 1, MonoResampler.WhisperRate, sizeof(float), _startedAt);
                     if (_segment is { } segment) _audio.SegmentAtPauses(segment.Threshold, segment.Part);
                 }
                 if (_audio is not null && !_failed && session is not null)

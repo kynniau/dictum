@@ -229,7 +229,7 @@ public class MacSystemAudioTests(ITestOutputHelper output)
     [Fact]
     public void The_ten_minute_retained_audio_limit_matches_the_windows_loopback()
     {
-        var buffer = new TapAudioBuffer(new CaptureFormat(SampleEncoding.Float32, 1, 8000), TimeSpan.Zero);
+        var buffer = new LoopbackAudioBuffer(SampleEncoding.Float32, 1, 8000, sizeof(float), TimeSpan.Zero);
         buffer.Append(new byte[8000 * 4 * 599]); // 599 s, under the limit
         var error = Assert.Throws<InvalidOperationException>(() => buffer.Append(new byte[8000 * 4 * 2]));
         Assert.Contains("ten minute limit", error.Message, StringComparison.Ordinal);
