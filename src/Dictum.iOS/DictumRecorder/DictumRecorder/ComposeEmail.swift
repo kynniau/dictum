@@ -13,14 +13,14 @@ struct SummaryEmail: Equatable {
 
     /// From the end-of-meeting review (the meeting just recorded).
     @MainActor
-    static func make(from review: MeetingReview, footer: String = PROPOSED_EmailSealedLine) -> SummaryEmail {
+    static func make(from review: MeetingReview, footer: String = APPROVED_EmailSealedLine) -> SummaryEmail {
         make(summary: review.summary.state == .done ? review.summary.summary : "", actions: review.actions,
              date: review.meetingDate, footer: footer)
     }
 
     /// From any summary text and actions (a kept meeting reopened later uses this).
     static func make(summary: String, actions all: [MeetingReview.Action], date: Date?,
-                     footer: String = PROPOSED_EmailSealedLine) -> SummaryEmail {
+                     footer: String = APPROVED_EmailSealedLine) -> SummaryEmail {
         let day = DateFormatter()
         day.locale = Locale(identifier: "en_AU")
         day.dateFormat = "dd/MM/yyyy"

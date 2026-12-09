@@ -93,7 +93,7 @@ struct ImportView: View {
             .buttonStyle(.dictumCompact)
             .accessibilityLabel(PROPOSED_Back)
         } content: {
-            Text(PROPOSED_ImportHeading)
+            Text(APPROVED_ImportHeading)
                 .dictumTitle()
                 .accessibilityAddTraits(.isHeader)
 
@@ -104,7 +104,7 @@ struct ImportView: View {
             }
 
             DictumCard {
-                Text(PROPOSED_ImportAgreement)
+                Text(APPROVED_ImportAgreement)
                     .font(.body)
                     .foregroundStyle(DictumTheme.text)
 
@@ -146,15 +146,15 @@ struct ImportView: View {
             Button {
                 if let how { Task { await controller.importTapped(how: how) } }
             } label: {
-                Text(PROPOSED_ImportConfirm)
+                Text(APPROVED_ImportConfirm)
             }
             .buttonStyle(.dictumPrimary)
             .disabled(how == nil)
-            .accessibilityLabel(PROPOSED_ImportConfirm)
+            .accessibilityLabel(APPROVED_ImportConfirm)
             .accessibilityIdentifier("import.confirm")
 
             if how == nil {
-                Text(PROPOSED_ImportChooseHow)
+                Text(APPROVED_ImportChooseHow)
                     .font(.footnote)
                     .foregroundStyle(DictumTheme.text)
             }

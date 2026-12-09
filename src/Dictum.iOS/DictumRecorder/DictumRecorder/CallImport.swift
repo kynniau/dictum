@@ -15,28 +15,28 @@ import Foundation
 // MARK: - Wording (all proposed; consent wording is the owner's and counsel's to approve)
 
 let PROPOSED_ImportButton = "Bring in a recording"
-let PROPOSED_ImportHeading = "Before you bring in a recording"
-let PROPOSED_ImportAgreement = "Only bring in a recording when everyone on it was told it was being recorded and agreed. If you are not sure, do not bring it in."
+let APPROVED_ImportHeading = "Before you bring in a recording"
+let APPROVED_ImportAgreement = "Only bring in a recording when everyone on it was told it was being recorded and agreed. If you are not sure, do not bring it in."
 
-let PROPOSED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
-let PROPOSED_ImportPointOriginal = "The recording you chose stays where it is, for example in Notes or Files, and is not encrypted by this app. Delete it there yourself if you do not want it kept."
-let PROPOSED_ImportPoints = [PROPOSED_ImportPointCopy, PROPOSED_PointTransfer, PROPOSED_PointProcessing, PROPOSED_ImportPointOriginal]
-let PROPOSED_ImportPointsKept = [PROPOSED_ImportPointCopy, PROPOSED_PointTransfer, PROPOSED_PointProcessingKept, PROPOSED_ImportPointOriginal]
+let APPROVED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
+let APPROVED_ImportPointOriginal = "The recording you chose stays where it is, for example in Notes or Files, and is not encrypted by this app. Delete it there yourself if you do not want it kept."
+let PROPOSED_ImportPoints = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessing, APPROVED_ImportPointOriginal]
+let PROPOSED_ImportPointsKept = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessingKept, APPROVED_ImportPointOriginal]
 
-let PROPOSED_ImportAnnounced = "The phone announced the recording to everyone"
-let PROPOSED_ImportChooseHow = "Choose how everyone agreed before you bring it in."
+let APPROVED_ImportAnnounced = "The phone announced the recording to everyone"
+let APPROVED_ImportChooseHow = "Choose how everyone agreed before you bring it in."
 let PROPOSED_ImportTitleLabel = "Title (optional)"
 /// Stored as the title when the title field is left empty.
 let PROPOSED_ImportDefaultTitle = "Recording brought in"
 /// %@ is the length, for example "12 min 03 s".
 let PROPOSED_ImportLength = "Length: %@"
-let PROPOSED_ImportConfirm = "I confirm that everyone on this recording agreed. Bring it in"
+let APPROVED_ImportConfirm = "I confirm that everyone on this recording agreed. Bring it in"
 let PROPOSED_ImportUnreadable = "That file could not be read as a sound recording."
 let PROPOSED_ImportFailed = "The recording could not be brought in. The file you chose has not been changed."
 let PROPOSED_ImportBusy = "That recording was not brought in because the app was busy. Share it again from this screen."
 
-let PROPOSED_ImportScriptVersion = "PROPOSED-ios-import-2026-12-09-v2"
-let PROPOSED_ImportScriptVersionKept = "PROPOSED-ios-import-kept-2026-12-09-v2"
+let PROPOSED_ImportScriptVersion = "APPROVED-ios-import-2026-12-09-v2"
+let PROPOSED_ImportScriptVersionKept = "APPROVED-ios-import-kept-2026-12-09-v2"
 /// The keep-on import notice before 09/12/2026 ("on this phone"); same coverage as the current one.
 let PROPOSED_ImportScriptVersionKeptEarlier = "PROPOSED-ios-import-kept-2026-11-18-v1"
 
@@ -55,12 +55,12 @@ enum ImportNotice {
     static func version(keep: Bool) -> String { keep ? PROPOSED_ImportScriptVersionKept : PROPOSED_ImportScriptVersion }
     /// The exact text shown, saved in the bundle's confirmation as the script that was shown.
     static func script(keep: Bool) -> String {
-        PROPOSED_ImportAgreement + "\n\n" + points(keep: keep).joined(separator: "\n")
+        APPROVED_ImportAgreement + "\n\n" + points(keep: keep).joined(separator: "\n")
     }
 
     static func label(how: String) -> String {
         switch how {
-        case "platform-announced": return PROPOSED_ImportAnnounced
+        case "platform-announced": return APPROVED_ImportAnnounced
         case "written": return APPROVED_Written
         default: return APPROVED_Spoken
         }
@@ -272,9 +272,9 @@ enum CallImportSelfCheck {
         check("notice: four different versions",
               Set([PROPOSED_ScriptVersion, PROPOSED_ScriptVersionKept, ImportNotice.version(keep: false), ImportNotice.version(keep: true)]).count, 4)
         check("notice: the script recorded is the text shown",
-              ImportNotice.script(keep: true), PROPOSED_ImportAgreement + "\n\n" + PROPOSED_ImportPointsKept.joined(separator: "\n"))
-        check("notice: keep-on says the transcript is made here", ImportNotice.points(keep: true).contains(PROPOSED_PointProcessingKept), true)
-        check("notice: keep-off says the computer makes it", ImportNotice.points(keep: false).contains(PROPOSED_PointProcessing), true)
+              ImportNotice.script(keep: true), APPROVED_ImportAgreement + "\n\n" + PROPOSED_ImportPointsKept.joined(separator: "\n"))
+        check("notice: keep-on says the transcript is made here", ImportNotice.points(keep: true).contains(APPROVED_PointProcessingKept), true)
+        check("notice: keep-off says the computer makes it", ImportNotice.points(keep: false).contains(APPROVED_PointProcessing), true)
 
         // Which notices allow a transcript on this device.
         check("on-device: the keep-on room notice", OnDeviceNotice.covers([PROPOSED_ScriptVersionKept], testMode: false), true)

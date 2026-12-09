@@ -92,7 +92,7 @@ struct ReviewView: View {
         }
         .sheet(isPresented: $composing) {
             ComposeEmailSheet(email: SummaryEmail.make(from: review, footer: controller.keepThisMeeting
-                                                       ? PROPOSED_EmailKeptLine : PROPOSED_EmailSealedLine))
+                                                       ? APPROVED_EmailKeptLine : APPROVED_EmailSealedLine))
         }
     }
 
@@ -578,21 +578,21 @@ struct ReviewAgreementView: View {
     var body: some View {
         DictumCard {
             SectionHeader(PROPOSED_ReviewAgreement)
-            Text(PROPOSED_AgreementText)
+            Text(APPROVED_AgreementText)
                 .font(.body)
                 .foregroundStyle(DictumTheme.text)
             if let at = review.confirmedAt {
-                StatusPill(kind: .done, text: String(format: PROPOSED_ConfirmedAt, Self.time.string(from: at)))
+                StatusPill(kind: .done, text: String(format: APPROVED_ConfirmedAt, Self.time.string(from: at)))
             } else {
                 Button {
                     review.confirmedAt = Date()
                 } label: {
-                    Label(PROPOSED_EveryoneConfirmed, systemImage: "checkmark.seal")
+                    Label(APPROVED_EveryoneConfirmed, systemImage: "checkmark.seal")
                 }
                 .buttonStyle(.dictumSecondary)
-                .accessibilityLabel(PROPOSED_EveryoneConfirmed)
+                .accessibilityLabel(APPROVED_EveryoneConfirmed)
             }
-            Text(kept ? PROPOSED_ConfirmedNoteKept : PROPOSED_ConfirmedNote)
+            Text(kept ? APPROVED_ConfirmedNoteKept : APPROVED_ConfirmedNote)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
         }

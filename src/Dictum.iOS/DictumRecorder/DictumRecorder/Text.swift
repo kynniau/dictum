@@ -5,6 +5,11 @@
 // by a lawyer): do not reword"). Never reword them here; change them only by copying a newer approved desktop text.
 //
 // PROPOSED_ constants are new for the phone and are proposals awaiting approval.
+//
+// The phone's consent and notice lines (screen 1 points, bringing in a recording, agreeing the actions, the email
+// footers, the permission prompts and the earlier-notice message) are APPROVED 09/12/2026 21:07 AEDT (owner, line by
+// line on the consent approval sheet; not reviewed by a lawyer): do not reword. They are phone text, not copies of the
+// desktop's. The arrays and scripts built from them keep their PROPOSED_ names but contain approved text only.
 
 import Foundation
 
@@ -13,13 +18,13 @@ import Foundation
 let APPROVED_Before = "Before you record"
 let APPROVED_Agreement = "Tell everyone what you plan to record and how you will use it. Explain the four points below. Ask each person if they agree. Do not record unless everyone clearly agrees."
 
-let PROPOSED_PointRecord = "This device records the sound in the room and encrypts it as it records. No sound is stored in the clear."
-let PROPOSED_PointTransfer = "The encrypted file is moved to your computer by you. Nothing is sent anywhere by this app."
-let PROPOSED_PointProcessing = "Transcripts and summaries are made on the computer that imports the file, under its own notice."
-let PROPOSED_PointKeep = "The encrypted file stays on this device until you delete it. Cloud copies you make have their own rules."
+let APPROVED_PointRecord = "This device records the sound in the room and encrypts it as it records. No sound is stored in the clear."
+let APPROVED_PointTransfer = "The encrypted file is moved to your computer by you. Nothing is sent anywhere by this app."
+let APPROVED_PointProcessing = "Transcripts and summaries are made on the computer that imports the file, under its own notice."
+let APPROVED_PointKeep = "The encrypted file stays on this device until you delete it. Cloud copies you make have their own rules."
 
 /// The four phone points, in the order shown on screen 1.
-let PROPOSED_Points = [PROPOSED_PointRecord, PROPOSED_PointTransfer, PROPOSED_PointProcessing, PROPOSED_PointKeep]
+let PROPOSED_Points = [APPROVED_PointRecord, APPROVED_PointTransfer, APPROVED_PointProcessing, APPROVED_PointKeep]
 
 let APPROVED_How = "How did everyone agree?"
 let APPROVED_Spoken = "Each person said yes"
@@ -37,15 +42,15 @@ let PROPOSED_OpenSettings = "Open Settings"
 
 /// The exact text shown on screen 1, saved in the bundle's confirmation as the script that was shown.
 let PROPOSED_ConsentScript = APPROVED_Agreement + "\n\n" + PROPOSED_Points.joined(separator: "\n")
-let PROPOSED_ScriptVersion = "PROPOSED-ios-2026-12-09-v3"
+let PROPOSED_ScriptVersion = "APPROVED-ios-2026-12-09-v3"
 
 // With "Keep meetings on this device" on (17/11/2026), points 3 and 4 say what is kept, and the script version changes.
 // The points and version above stay for keep-off.
-let PROPOSED_PointProcessingKept = "Transcripts and summaries can be made on this device and are kept on it, encrypted, until you delete them. A computer that imports the file works under its own notice."
-let PROPOSED_PointKeepKept = "The recording and its notes stay on this device, encrypted and opened with Face ID or the passcode, until you delete them. Cloud copies you make have their own rules."
-let PROPOSED_PointsKept = [PROPOSED_PointRecord, PROPOSED_PointTransfer, PROPOSED_PointProcessingKept, PROPOSED_PointKeepKept]
+let APPROVED_PointProcessingKept = "Transcripts and summaries can be made on this device and are kept on it, encrypted, until you delete them. A computer that imports the file works under its own notice."
+let APPROVED_PointKeepKept = "The recording and its notes stay on this device, encrypted and opened with Face ID or the passcode, until you delete them. Cloud copies you make have their own rules."
+let PROPOSED_PointsKept = [APPROVED_PointRecord, APPROVED_PointTransfer, APPROVED_PointProcessingKept, APPROVED_PointKeepKept]
 let PROPOSED_ConsentScriptKept = APPROVED_Agreement + "\n\n" + PROPOSED_PointsKept.joined(separator: "\n")
-let PROPOSED_ScriptVersionKept = "PROPOSED-ios-2026-12-09-v4"
+let PROPOSED_ScriptVersionKept = "APPROVED-ios-2026-12-09-v4"
 /// The keep-on notice before 09/12/2026, which said "This phone records" (owner: "change this phone to this device
 /// everywhere"). Meetings made under it were told the same thing about transcripts, so they stay covered.
 let PROPOSED_ScriptVersionKeptEarlier = "PROPOSED-ios-2026-11-17-v2"
@@ -151,7 +156,7 @@ let PROPOSED_FactYes = "Yes"
 let PROPOSED_FactNo = "No (a network was available)"
 
 /// Copied by hand into Info.plist as NSSpeechRecognitionUsageDescription (a plist cannot read this constant).
-let PROPOSED_SpeechUsage = "Dictum Recorder can show an experimental on-device transcript while you record. Speech is processed on this device only."
+let APPROVED_SpeechUsage = "Dictum Recorder can show an experimental on-device transcript while you record. Speech is processed on this device only."
 
 // MARK: - Experimental speaker identification (with the on-device transcript switch)
 
@@ -343,12 +348,12 @@ let PROPOSED_NoActions = "No actions yet. Add one, or write the summary to sugge
 /// VoiceOver label for an action row: "{0}" is its number.
 let PROPOSED_ActionRow = "Action %d"
 let PROPOSED_ReviewAgreement = "Agreement"
-let PROPOSED_AgreementText = "Read the summary and the actions aloud. Each person confirms their own actions."
-let PROPOSED_EveryoneConfirmed = "Everyone confirmed"
+let APPROVED_AgreementText = "Read the summary and the actions aloud. Each person confirms their own actions."
+let APPROVED_EveryoneConfirmed = "Everyone confirmed"
 /// "{0}" is the time, for example 4:05 pm.
-let PROPOSED_ConfirmedAt = "Everyone confirmed at %@"
-let PROPOSED_ConfirmedNote = "Recorded on this screen only for this proof of concept; nothing is saved."
-let PROPOSED_ConfirmedNoteKept = "The confirmation time is saved with the meeting on this device, encrypted."
+let APPROVED_ConfirmedAt = "Everyone confirmed at %@"
+let APPROVED_ConfirmedNote = "Recorded on this screen only for this proof of concept; nothing is saved."
+let APPROVED_ConfirmedNoteKept = "The confirmation time is saved with the meeting on this device, encrypted."
 let PROPOSED_ReviewIntroKept = "Check the transcript, name the speakers, agree the actions, then continue to the sealed file. What you do here is saved with the meeting on this device, encrypted, when you tap Done."
 let PROPOSED_ContinueToSealed = "Continue to the sealed file"
 let PROPOSED_ReviewSealedNote = "The recording is already sealed. This screen only helps you agree the actions before everyone leaves."
@@ -374,12 +379,12 @@ let PROPOSED_EmailNoActions = "No actions were recorded."
 let PROPOSED_EmailUnassigned = "Not yet assigned"
 /// "{0}" is the by-when text.
 let PROPOSED_EmailByWhen = " (by %@)"
-let PROPOSED_EmailSealedLine = "The recording of this meeting is sealed and held by the organiser."
+let APPROVED_EmailSealedLine = "The recording of this meeting is sealed and held by the organiser."
 
 // MARK: - Meetings kept on this device (17/11/2026)
 
 /// Copied by hand into Info.plist as NSFaceIDUsageDescription (a plist cannot read this constant).
-let PROPOSED_FaceIDUsage = "Dictum Recorder uses Face ID to open your saved meetings."
+let APPROVED_FaceIDUsage = "Dictum Recorder uses Face ID to open your saved meetings."
 /// The reason shown in the Face ID / passcode prompt.
 let PROPOSED_FaceIDReason = "Open your saved meetings"
 let PROPOSED_Meetings = "Meetings"
@@ -453,8 +458,8 @@ let PROPOSED_TranscribeUnavailable = "Transcribing on this device needs iOS 26 o
 let PROPOSED_TranscribeFailed = "The transcript could not be made: %@"
 let PROPOSED_TranscribeNone = "No words were recognised in the recording."
 /// The email footer for a kept meeting.
-let PROPOSED_EmailKeptLine = "The recording of this meeting is kept by the organiser, encrypted."
-let PROPOSED_TranscribeEarlierNotice = "This meeting was recorded under the earlier notice, which said transcripts are made on the computer that imports the file, so it is not transcribed on this device."
+let APPROVED_EmailKeptLine = "The recording of this meeting is kept by the organiser, encrypted."
+let APPROVED_TranscribeEarlierNotice = "This meeting was recorded under the earlier notice, which said transcripts are made on the computer that imports the file, so it is not transcribed on this device."
 
 // Test mode (owner testing only, DEBUG builds; 17/11/2026).
 let PROPOSED_SectionTestMode = "Testing"

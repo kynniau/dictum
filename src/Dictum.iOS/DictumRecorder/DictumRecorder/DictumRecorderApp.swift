@@ -66,7 +66,7 @@ struct RootView: View {
             SealedView(bundle: bundle, captureFailed: controller.captureFailed, keepFailed: controller.keepFailed,
                        keepChosen: controller.keepThisMeeting,
                        email: SummaryEmail.make(from: controller.review,
-                                                footer: controller.keepThisMeeting ? PROPOSED_EmailKeptLine : PROPOSED_EmailSealedLine)) {
+                                                footer: controller.keepThisMeeting ? APPROVED_EmailKeptLine : APPROVED_EmailSealedLine)) {
                 controller.doneTapped()
             }
         case .recover:

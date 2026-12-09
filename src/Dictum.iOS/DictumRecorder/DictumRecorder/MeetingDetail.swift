@@ -60,7 +60,7 @@ final class MeetingDetailModel {
     }
 
     var email: SummaryEmail {
-        SummaryEmail.make(summary: summaryText, actions: review.actions, date: record.startedAt, footer: PROPOSED_EmailKeptLine)
+        SummaryEmail.make(summary: summaryText, actions: review.actions, date: record.startedAt, footer: APPROVED_EmailKeptLine)
     }
 
     func label(_ speaker: Int) -> String { review.label(speaker) }
@@ -649,7 +649,7 @@ struct MeetingDetailView: View {
 
     @ViewBuilder private var transcribeControls: some View {
         if !model.consentCoversOnDevice {
-            Text(PROPOSED_TranscribeEarlierNotice)
+            Text(APPROVED_TranscribeEarlierNotice)
                 .font(.footnote)
                 .foregroundStyle(DictumTheme.muted)
         } else {
@@ -742,7 +742,7 @@ struct MeetingDetailView: View {
         DictumCard {
             SectionHeader(PROPOSED_ReviewAgreement)
             if let at = record.confirmedAt {
-                StatusPill(kind: .done, text: String(format: PROPOSED_ConfirmedAt, Self.dateTime.string(from: at)))
+                StatusPill(kind: .done, text: String(format: APPROVED_ConfirmedAt, Self.dateTime.string(from: at)))
             } else {
                 Text(PROPOSED_DetailNotConfirmed)
                     .font(.callout)
