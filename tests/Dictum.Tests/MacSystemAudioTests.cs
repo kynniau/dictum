@@ -542,6 +542,7 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         capture.Start(null, new Stopwatch());
         now = TimeSpan.FromMilliseconds(10);
         first.Emit(Mono(160, .75f), 1);
+        capture.Pulse(); // moves the first run's audio into its track, so a track reused across the restart would show (320 samples)
         capture.Start(null, new Stopwatch());
         Assert.Equal([.. BringUp, .. Teardown], first.Calls);
         Assert.False(TapSession.Dispatch(first.Client, 1, 1, true, new byte[4]));

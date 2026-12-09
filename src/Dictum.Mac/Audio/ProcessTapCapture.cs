@@ -25,7 +25,9 @@ internal readonly record struct SystemAudioSignal(bool DeviceStarted, bool Audio
 /// Differences from Windows, each forced by Core Audio: the IOProc runs on a real-time thread, so it only copies into a
 /// preallocated ring (<see cref="TapRing"/>) and a 100 ms pulse does the decoding, as the Windows pulse does for its packets;
 /// the tap and aggregate are brought up on a background thread, because on first use macOS holds that work at its
-/// permission prompt (3.2 s in the probe), and Start is called on the UI thread (TwoTrackMeetingSource.Start).
+/// permission prompt (3.2 s in the probe), and Start is called on the UI thread (TwoTrackMeetingSource.Start);
+/// the ring keeps no per-buffer arrival, so a pulse delayed past a device dropout of more than TimestampedTrack.Grace places
+/// the audio from before the dropout late by up to the dropout, where Windows splits such a batch at the gap between packets.
 /// </summary>
 internal sealed class ProcessTapCapture : ITimestampedCapture, IDisposable
 {
