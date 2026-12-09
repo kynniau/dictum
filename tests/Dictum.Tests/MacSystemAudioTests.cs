@@ -38,6 +38,41 @@ public class MacSystemAudioTests(ITestOutputHelper output)
 
     // ---- Bring-up and teardown order ----
 
+    // ---- Dictum's own sounds stay out of the Others track ----
+
+    [Fact]
+    public void The_tap_excludes_Dictums_own_process_object()
+    {
+        var tap = new FakeTap { OwnProcess = 164 };
+        var log = new RecordingLog();
+        using var capture = Capture(tap, () => TimeSpan.Zero, log);
+        capture.Start(null, new Stopwatch());
+        Assert.Equal(Environment.ProcessId, tap.TranslatedPid);
+        Assert.Equal([164u], tap.Excluded);
+        Assert.DoesNotContain(log.Lines, l => l.Message.Contains("excludes no process", StringComparison.Ordinal));
+        capture.Stop();
+    }
+
+    /// <param name="status">The translation's OSStatus ('!obj', kAudioHardwareBadObjectError, AudioHardwareBase.h:160, for an error).</param>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0x216F626A)]
+    public void Without_an_own_process_object_the_tap_excludes_nothing_and_still_starts(int status)
+    {
+        var tap = new FakeTap { OwnProcess = 0, TranslateStatus = status };
+        var log = new RecordingLog();
+        using var capture = Capture(tap, () => TimeSpan.Zero, log);
+        capture.Start(null, new Stopwatch());
+        Assert.Empty(tap.Excluded!);
+        Assert.Equal(BringUp, tap.Calls);
+        Assert.True(capture.Signal.DeviceStarted);
+        var (level, message) = Assert.Single(log.Lines, l => l.Message.Contains("excludes no process", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Info, level);
+        Assert.DoesNotContain(log.Lines, l => l.Level == LogLevel.Error);
+        capture.Stop();
+        Assert.Equal([.. BringUp, .. Teardown], tap.Calls);
+    }
+
     [Fact]
     public void Start_brings_the_tap_up_in_order_and_stop_tears_it_down_in_reverse()
     {
@@ -514,6 +549,8 @@ public class MacSystemAudioTests(ITestOutputHelper output)
 
         Assert.Empty(failures);
         Assert.DoesNotContain(log.Lines, l => l.Level == LogLevel.Error);
+        // The real translation found this process's Core Audio process object, so the tap excluded it.
+        Assert.DoesNotContain(log.Lines, l => l.Message.Contains("excludes no process", StringComparison.Ordinal));
         Assert.True(signal.DeviceStarted);
         Assert.True(signal.Buffers > 50, $"only {signal.Buffers} IOProc calls in two seconds");
         Assert.NotNull(session.Format);
@@ -546,7 +583,8 @@ public class MacSystemAudioTests(ITestOutputHelper output)
         return raw;
     }
 
-    /// <summary>Records every native call by name (IsAlive aside, which the pulse polls); a step in <see cref="Fail"/> returns that status.</summary>
+    /// <summary>Records every native call by name (IsAlive aside, which the pulse polls, and TranslatePid, which makes nothing to
+    /// tear down and is kept in <see cref="TranslatedPid"/>); a step in <see cref="Fail"/> returns that status.</summary>
     private sealed class FakeTap : IProcessTapNative
     {
         public List<string> Calls { get; } = [];
@@ -565,7 +603,12 @@ public class MacSystemAudioTests(ITestOutputHelper output)
 
         public void Emit(byte[] raw, int channels) => Assert.True(TapSession.Dispatch(Client, 1, channels, true, raw));
 
-        public int CreateTap(out uint tap) { tap = 7; return Call("CreateTap"); }
+        public uint OwnProcess = 164;
+        public int TranslateStatus;
+        public int? TranslatedPid;
+        public uint[]? Excluded;
+        public int TranslatePid(int pid, out uint processObject) { TranslatedPid = pid; processObject = TranslateStatus == 0 ? OwnProcess : 0; return TranslateStatus; }
+        public int CreateTap(IReadOnlyList<uint> excludedProcesses, out uint tap) { Excluded = [.. excludedProcesses]; tap = 7; return Call("CreateTap"); }
         public int ReadTapUid(uint tap, out string? uid) { uid = Uid; return Call("ReadTapUid"); }
         public int ReadTapFormat(uint tap, out CoreAudio.StreamDescription format) { format = Format; return Call("ReadTapFormat"); }
         public int CreateAggregate(string tapUid, string aggregateUid, out uint device) { AggregateUid = aggregateUid; device = 9; return Call("CreateAggregate"); }

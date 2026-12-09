@@ -10,8 +10,11 @@ namespace Dictum.Mac.Audio;
 /// </summary>
 internal interface IProcessTapNative
 {
-    /// <summary>CATapDescription (global stereo tap excluding no process) then AudioHardwareCreateProcessTap.</summary>
-    int CreateTap(out uint tap);
+    /// <summary>kAudioHardwarePropertyTranslatePIDToProcessObject: <paramref name="processObject"/> is 0 (kAudioObjectUnknown)
+    /// with status 0 when the PID has no Core Audio process object (AudioHardware.h:589-595).</summary>
+    int TranslatePid(int pid, out uint processObject);
+    /// <summary>CATapDescription (global stereo tap excluding the given process objects) then AudioHardwareCreateProcessTap.</summary>
+    int CreateTap(IReadOnlyList<uint> excludedProcesses, out uint tap);
     /// <summary>kAudioTapPropertyUID.</summary>
     int ReadTapUid(uint tap, out string? uid);
     /// <summary>kAudioTapPropertyFormat.</summary>
@@ -106,7 +109,7 @@ internal sealed class TapSession
         Sessions[Id] = this;
         try
         {
-            Check(_native.CreateTap(out _tap), "AudioHardwareCreateProcessTap");
+            Check(_native.CreateTap(OwnProcessExcluded(), out _tap), "AudioHardwareCreateProcessTap");
             _tapMade = true;
             Check(_native.ReadTapUid(_tap, out var tapUid), "kAudioTapPropertyUID");
             if (string.IsNullOrEmpty(tapUid)) throw Fail("kAudioTapPropertyUID", "returned no UID");
@@ -130,6 +133,22 @@ internal sealed class TapSession
             Close();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Dictum's own Core Audio process object, so its own sounds (the start and stop cues, which NSSound plays in this process)
+    /// stay out of the Others track. Asking Core Audio for it makes this process a Core Audio client, so it normally exists by
+    /// now (a run on macOS 27.3, 10/12/2026: a fresh process's own PID translated to a process object on the first call; a
+    /// process that had never used audio translated to 0). If it does not (0, or an error status), the tap excludes nothing
+    /// and the capture still starts: losing the meeting's audio would be worse than hearing Dictum's own cue in it.
+    /// </summary>
+    private IReadOnlyList<uint> OwnProcessExcluded()
+    {
+        var status = _native.TranslatePid(Environment.ProcessId, out var own);
+        if (status == 0 && own != 0) return [own];
+        _log.Info($"System audio: Dictum's own process has no Core Audio process object " +
+            $"({(status != 0 ? $"OSStatus {CoreAudio.Describe(status)}" : "kAudioObjectUnknown")}); the tap excludes no process, so Dictum's own sounds can be recorded.");
+        return [];
     }
 
     private static int SampleBytes(CaptureFormat format) => Dictum.Audio.SampleDecoder.BytesPerSample(format.Encoding) * Math.Max(1, format.Channels);
@@ -323,10 +342,19 @@ internal sealed unsafe class CoreAudioProcessTap : IProcessTapNative
     /// <summary>The tap's and the aggregate's name: private objects (only this process sees them), never shown to the user.</summary>
     private const string InternalName = "Dictum system audio";
 
-    public int CreateTap(out uint tap)
+    public int TranslatePid(int pid, out uint processObject)
+    {
+        var address = new CoreAudio.PropertyAddress(CoreAudioTaps.TranslatePidToProcessObject, CoreAudio.ScopeGlobal, CoreAudio.ElementMain);
+        uint value = 0, size = sizeof(uint);
+        var status = CoreAudio.GetPropertyData(CoreAudio.SystemObject, address, sizeof(int), (nint)(&pid), ref size, &value);
+        processObject = status == 0 ? value : 0;
+        return status;
+    }
+
+    public int CreateTap(IReadOnlyList<uint> excludedProcesses, out uint tap)
     {
         using var pool = ObjC.AutoreleasePool.Begin();
-        var description = CoreAudioTaps.NewGlobalTapDescription(InternalName);
+        var description = CoreAudioTaps.NewGlobalTapDescription(InternalName, excludedProcesses);
         try
         {
             return CoreAudioTaps.CreateProcessTap(description, out tap);

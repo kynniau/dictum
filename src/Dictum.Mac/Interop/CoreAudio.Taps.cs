@@ -21,6 +21,9 @@ internal static unsafe class CoreAudioTaps
     public static readonly uint TapFormat = CoreAudio.FourCC("tfmt");       // kAudioTapPropertyFormat (AudioStreamBasicDescription)
     // AudioHardwareBase.h:746.
     public static readonly uint DeviceIsAlive = CoreAudio.FourCC("livn");   // kAudioDevicePropertyDeviceIsAlive (UInt32)
+    // AudioHardware.h:634 (documented :589-595): kAudioHardwarePropertyTranslatePIDToProcessObject on the system object; the
+    // qualifier is a pid_t, the data an AudioObjectID; a PID with no process object gives kAudioObjectUnknown (0), not an error.
+    public static readonly uint TranslatePidToProcessObject = CoreAudio.FourCC("id2p");
 
     // Aggregate device description keys, AudioHardware.h (#define string literals).
     public const string AggregateUid = "uid";                 // kAudioAggregateDeviceUIDKey, AudioHardware.h:1561
@@ -91,19 +94,25 @@ internal static unsafe class CoreAudioTaps
     public static extern int DeviceStop(uint deviceId, nint procId);
 
     /// <summary>
-    /// A new CATapDescription (the caller releases it): <c>initStereoGlobalTapButExcludeProcesses:</c> with an empty array
-    /// (CATapDescription.h:66: every process that outputs audio, mixed to stereo), then <c>setName:</c> (property
-    /// CATapDescription.h:117), <c>setUUID:</c> (:123), <c>setPrivate:</c> (the <c>privateTap</c> setter, :160) and
-    /// <c>setMuteBehavior:</c> CATapUnmuted (:173). <c>+[NSArray array]</c> (NSArray.h:713) and <c>+[NSUUID UUID]</c>
-    /// (NSUUID.h:32) are autoreleased: call inside an <see cref="ObjC.AutoreleasePool"/>. Throws when the class is missing.
+    /// A new CATapDescription (the caller releases it): <c>initStereoGlobalTapButExcludeProcesses:</c> (CATapDescription.h:66:
+    /// every process that outputs audio, mixed to stereo, except those given) with <paramref name="excludedProcesses"/>, then
+    /// <c>setName:</c> (property CATapDescription.h:117), <c>setUUID:</c> (:123), <c>setPrivate:</c> (the <c>privateTap</c>
+    /// setter, :160) and <c>setMuteBehavior:</c> CATapUnmuted (:173). The array is "An NSArray of NSNumbers where each NSNumber
+    /// holds an AudioObjectID of the process object to exclude from the tap" (CATapDescription.h:63): an NSMutableArray
+    /// (<c>+array</c>, NSArray.h:713; <c>addObject:</c>, :1057) of <c>+[NSNumber numberWithUnsignedInt:]</c> (NSValue.h:290;
+    /// AudioObjectID is UInt32, AudioHardwareBase.h:47). The array, the numbers and <c>+[NSUUID UUID]</c> (NSUUID.h:32) are
+    /// autoreleased: call inside an <see cref="ObjC.AutoreleasePool"/>. Throws when the class is missing.
     /// </summary>
-    public static nint NewGlobalTapDescription(string name)
+    public static nint NewGlobalTapDescription(string name, IReadOnlyList<uint> excludedProcesses)
     {
         // CATapDescription lives in CoreAudio.framework (CATapDescription.h:44, API_AVAILABLE(macos(12.0))); load it so the
         // class resolves even before any other Core Audio call.
         NativeLibrary.Load(CoreAudioLib);
+        var excluded = ObjC.Send(ObjC.Class("NSMutableArray"), ObjC.Sel("array"));
+        foreach (var process in excludedProcesses)
+            ObjC.SendVoid(excluded, ObjC.Sel("addObject:"), ObjC.Send(ObjC.Class("NSNumber"), ObjC.Sel("numberWithUnsignedInt:"), (nint)process));
         var description = ObjC.Send(ObjC.Send(ObjC.Class("CATapDescription"), ObjC.Sel("alloc")),
-            ObjC.Sel("initStereoGlobalTapButExcludeProcesses:"), ObjC.Send(ObjC.Class("NSArray"), ObjC.Sel("array")));
+            ObjC.Sel("initStereoGlobalTapButExcludeProcesses:"), excluded);
         if (description == 0) throw new InvalidOperationException("CATapDescription initStereoGlobalTapButExcludeProcesses: returned nil.");
         ObjC.SendVoid(description, ObjC.Sel("setName:"), ObjC.NSString(name));
         ObjC.SendVoid(description, ObjC.Sel("setUUID:"), ObjC.Send(ObjC.Class("NSUUID"), ObjC.Sel("UUID")));

@@ -16,8 +16,8 @@ namespace Dictum.Mac.Audio;
 internal readonly record struct SystemAudioSignal(bool DeviceStarted, bool AudioSeen, long Buffers, TimeSpan Listening);
 
 /// <summary>
-/// The Meetings "Others" track on macOS: everything the Mac plays, through a Core Audio process tap (a global stereo tap
-/// that excludes no process) carried by a private aggregate device (<see cref="TapSession"/>). The Mac counterpart of
+/// The Meetings "Others" track on macOS: everything the Mac plays but Dictum's own sounds, through a Core Audio process tap
+/// (a global stereo tap that excludes Dictum's own process) carried by a private aggregate device (<see cref="TapSession"/>). The Mac counterpart of
 /// Dictum.Windows' LoopbackCapture, with the same contract (<see cref="ITimestampedCapture"/>): 16 kHz mono parts cut at
 /// pauses, each stamped on the session clock; quiet blocks delivered so an idle track stays continuous; a gap in delivery
 /// filled with silence from the clock; at most ten minutes retained; Stop returns the tail with its exact start.
