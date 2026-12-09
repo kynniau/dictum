@@ -1,4 +1,5 @@
 using Dictum.Mac;
+using Dictum.Platform;
 using Dictum.Settings;
 
 namespace Dictum.Tests;
@@ -59,6 +60,34 @@ public sealed class MacPlatformTests
     public void The_mac_platform_holds_Meetings_back_whatever_its_credential_store()
     {
         using var platform = new MacPlatform(NullLog.Instance, Path.GetTempPath());
-        Assert.False(platform.MeetingsReady); // owner, 09/12/2026: hidden until loopback, a non-WAV decoder and a FileVault check land
+        // Owner, 09/12/2026: hidden until CreateLoopbackCapture returns ProcessTapCapture, AudioDecoder is ExtAudioFileDecoder,
+        // the Mac drive warning has been checked and the owner has approved the Mac release-notes copy.
+        Assert.False(platform.MeetingsReady);
+    }
+
+    [Fact]
+    public void The_app_hands_the_platform_its_file_log_so_the_keychain_decision_is_logged()
+    {
+        // The test host is never signed by Dictum's team (unsigned off a Mac; Microsoft's or ad-hoc on one), so the platform
+        // logs the store-off line, and Program.Boot must have given it the file log for that line to be in the file.
+        var home = Environment.GetEnvironmentVariable("HOME");
+        var scratch = Path.Combine(Path.GetTempPath(), "dictum-mac-boot-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", scratch);
+            var (paths, log, platform) = Dictum.Mac.Program.Boot(null, echoToStderr: false, new SecretRedactor(), Path.Combine(scratch, "exe"));
+            using (log)
+            using (platform)
+            {
+                Assert.Same(NoCredentialStore.Instance, platform.Credentials);
+            }
+            var text = string.Concat(Directory.GetFiles(paths.LogsDir, "*.log").Select(File.ReadAllText));
+            Assert.Contains("Keychain store off: this build is not signed with", text, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("HOME", home);
+            if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
+        }
     }
 }

@@ -25,7 +25,7 @@ public sealed class MacPlatform : IPlatform, IDisposable
     private readonly Lazy<IRemovalSteps> _removal;
     private readonly Lazy<ICredentialStore> _credentials;
 
-    /// <param name="log">Where platform warnings go before the app's own log exists (the CLI passes its log).</param>
+    /// <param name="log">Where platform lines go: the app's file log (<see cref="Program.Boot"/> builds it first); null, nowhere.</param>
     public MacPlatform(ILog? log = null, string? exeDir = null)
     {
         _log = log ?? NullLog.Instance;
@@ -80,7 +80,10 @@ public sealed class MacPlatform : IPlatform, IDisposable
     /// purges as it may ~/Library/Caches. HOME decides which user's folder, so a scratch profile can be tested as the
     /// Windows build tests with APPDATA.
     /// </summary>
-    public AppPaths ResolvePaths(string? configOverride) => AppPaths.ForRoots(ApplicationSupport, ApplicationSupport, ExeDir, configOverride);
+    public AppPaths ResolvePaths(string? configOverride) => PathsFor(ExeDir, configOverride);
+
+    /// <summary><see cref="ResolvePaths"/> without a platform, so <see cref="Program.Boot"/> can open the log before building one.</summary>
+    internal static AppPaths PathsFor(string exeDir, string? configOverride) => AppPaths.ForRoots(ApplicationSupport, ApplicationSupport, exeDir, configOverride);
 
     /// <summary>There was never a Mac build of the earlier app (Dictate): folders that do not exist, so the migration has nothing to do.</summary>
     public LegacyFolders LegacyFolders() => new(
@@ -116,8 +119,9 @@ public sealed class MacPlatform : IPlatform, IDisposable
     public IAudioDecoder AudioDecoder { get; } = new Dictum.Meetings.Import.WavOnlyDecoder();
 
     // simplification: Meetings and Learn my voice stay hidden on the Mac even with the Keychain store on (owner, 09/12/2026).
-    // Retire when loopback capture, a non-WAV import decoder and a FileVault check have all landed and the owner has
-    // approved the Mac release-notes copy.
+    // Retire only when CreateLoopbackCapture returns ProcessTapCapture, AudioDecoder is ExtAudioFileDecoder, the Mac drive
+    // warning has been checked, and the owner has approved the Mac release-notes copy (the code for all three is on main;
+    // the capture and the decoder are not wired here, and the drive warning is unseen while Meetings is hidden).
     public bool MeetingsReady => false;
 
     public IReadOnlyList<AudioDeviceInfo> ListCaptureDevices() => CaptureDevices.List();

@@ -32,14 +32,19 @@ internal sealed class KeychainStore : ICredentialStore
 
     private readonly ILog _log;
     private readonly string _prefix;
+    private readonly IKeychainItems _items;
     private readonly Lazy<bool> _probe;
     private volatile bool _failed;
 
     /// <param name="prefix">The service prefix: "Dictum/" in the app; a scratch prefix in tests so they never touch a real key.</param>
-    public KeychainStore(ILog log, string prefix = "Dictum/")
+    public KeychainStore(ILog log, string prefix = "Dictum/") : this(log, prefix, NativeKeychainItems.Instance) { }
+
+    /// <param name="items">The SecItem calls: <see cref="NativeKeychainItems"/> in the app, a fake in the tests that pin each decision.</param>
+    internal KeychainStore(ILog log, string prefix, IKeychainItems items)
     {
         _log = log;
         _prefix = prefix;
+        _items = items;
         _probe = new(Probe);
     }
 
@@ -54,20 +59,19 @@ internal sealed class KeychainStore : ICredentialStore
     /// <summary>The label Keychain Access shows: the Windows target name.</summary>
     internal static string Label(string prefix, string variable, string id) => $"{prefix}{variable}/{id}";
 
-    public void Write(string variable, string id, string value) => WithKey(variable, id, value, (cf, add, data) =>
+    public void Write(string variable, string id, string value) => WithKey(variable, id, value, (service, bytes) =>
     {
         var call = "SecItemAdd";
-        var status = Sec.ItemAdd(add, 0);
+        var status = _items.Add(service, id, Label(_prefix, variable, id), bytes);
         if (status == Sec.DuplicateItem)
         {
             call = "SecItemUpdate";
-            var update = cf.Add(CF.DictionaryCreate([Sec.K.ValueData], [data]));
-            status = Sec.ItemUpdate(cf.Add(Query(cf, variable, id)), update);
+            status = _items.Update(service, id, bytes);
             if (status == Sec.ItemNotFound)
             {
                 // Deleted between the Add and the Update (another Dictum process, or Keychain Access): add once more.
                 call = "SecItemAdd";
-                status = Sec.ItemAdd(add, 0);
+                status = _items.Add(service, id, Label(_prefix, variable, id), bytes);
             }
         }
         if (status != Sec.Success) throw Refused(call, variable, status);
@@ -77,64 +81,53 @@ internal sealed class KeychainStore : ICredentialStore
     /// <summary>
     /// Add-only, in one keychain call: SecItemAdd creates the item or returns errSecDuplicateItem, "The specified item already
     /// exists in the keychain" (SecBase.h:352), and this method never follows it with an update, so a second process racing to
-    /// create the Meetings owner key gets false and the first key stays (pinned by the real-keychain TryCreate test). Never a read then a write (that is the race this member exists to close). Any other status is a refusal.
+    /// create the Meetings owner key gets false and the first key stays (pinned with a fake and by the real-keychain TryCreate
+    /// test). Never a read then a write (that is the race this member exists to close). Any other status is a refusal.
     /// </summary>
-    public bool TryCreate(string variable, string id, string value) => WithKey(variable, id, value, (_, add, _) =>
+    public bool TryCreate(string variable, string id, string value) => WithKey(variable, id, value, (service, bytes) =>
     {
-        var status = Sec.ItemAdd(add, 0);
+        var status = _items.Add(service, id, Label(_prefix, variable, id), bytes);
         if (status == Sec.DuplicateItem) return false;
         if (status != Sec.Success) throw Refused("SecItemAdd", variable, status);
         return true;
     });
 
     /// <summary>
-    /// Runs <paramref name="store"/> with the key in a mutable CFData and the SecItemAdd query for the entry (class, service,
-    /// account, not synchronisable, label, value), then zeroes the CFData and the managed bytes. Refuses at once when an earlier
-    /// call failed.
+    /// Runs <paramref name="store"/> with the service and the key as UTF-8 bytes, then clears the bytes (the native side zeroes
+    /// its CFData copy). Refuses at once, with no keychain call, when an earlier call failed.
     /// </summary>
-    private bool WithKey(string variable, string id, string value, Func<Owned, nint, nint, bool> store)
+    private bool WithKey(string variable, string id, string value, Func<string, byte[], bool> store)
     {
         if (_failed) throw new CredentialStoreException("The macOS Keychain refused an earlier call this session; nothing was written.");
         var bytes = Encoding.UTF8.GetBytes(value);
-        using var cf = new Owned();
-        nint data = 0;
         try
         {
-            data = cf.Add(CF.DataCreateMutableCopy(bytes));
-            var add = cf.Add(Query(cf, variable, id, (Sec.K.AttrLabel, cf.Add(CF.String(Label(_prefix, variable, id)))), (Sec.K.ValueData, data)));
-            return store(cf, add, data);
+            return store(Service(_prefix, variable), bytes);
         }
         finally
         {
-            CF.DataZero(data); // the key does not linger in CF's freed memory
             Array.Clear(bytes);
         }
     }
 
     public string? Read(string variable, string id)
     {
-        using var cf = new Owned();
-        var query = cf.Add(Query(cf, variable, id, (Sec.K.ReturnData, CF.BooleanTrue), (Sec.K.MatchLimit, Sec.K.MatchLimitOne)));
-        var status = Sec.ItemCopyMatching(query, out var result);
-        cf.Add(result);
-        if (!ReadFound(status, variable)) return null;
-        if (result == 0 || CF.GetTypeID(result) != CF.DataGetTypeID()) throw Unexpected("SecItemCopyMatching", variable, "something other than data");
-        // simplification: the CFData Security returns is immutable, so its copy of the key is freed without zeroing; the managed copy is cleared. Retire if CF gains a supported way to clear it.
-        var bytes = CF.DataBytes(result);
+        var status = _items.Read(Service(_prefix, variable), id, out var bytes);
         try
         {
+            if (!ReadFound(status, variable)) return null;
+            if (bytes is null) throw Unexpected("SecItemCopyMatching", variable, "something other than data");
             return Encoding.UTF8.GetString(bytes);
         }
         finally
         {
-            Array.Clear(bytes);
+            if (bytes is not null) Array.Clear(bytes);
         }
     }
 
     public bool Delete(string variable, string id)
     {
-        using var cf = new Owned();
-        var status = Sec.ItemDelete(cf.Add(Query(cf, variable, id)));
+        var status = _items.Delete(Service(_prefix, variable), id);
         return Classify(status) switch
         {
             Outcome.Success => true,
@@ -154,25 +147,13 @@ internal sealed class KeychainStore : ICredentialStore
         var found = new List<(string, string)>();
         foreach (var variable in SecretStore.KeyNames)
         {
-            using var cf = new Owned();
-            var query = cf.Add(CF.DictionaryCreate(
-                [Sec.K.Class, Sec.K.AttrService, Sec.K.AttrSynchronizable, Sec.K.ReturnAttributes, Sec.K.MatchLimit],
-                [Sec.K.ClassGenericPassword, cf.Add(CF.String(Service(_prefix, variable))), CF.BooleanFalse, CF.BooleanTrue, Sec.K.MatchLimitAll]));
-            var status = Sec.ItemCopyMatching(query, out var result);
-            cf.Add(result);
+            var status = _items.Accounts(Service(_prefix, variable), out var accounts);
             var outcome = Classify(status);
             if (outcome == Outcome.NotFound) continue;
             if (outcome == Outcome.Refused) throw Refused("SecItemCopyMatching", variable, status);
-            if (result == 0 || CF.GetTypeID(result) != CF.ArrayGetTypeID()) throw Unexpected("SecItemCopyMatching", variable, "something other than a list");
-            var count = CF.ArrayGetCount(result);
-            for (nint i = 0; i < count; i++)
-            {
-                var item = CF.ArrayGetValueAtIndex(result, i);
-                if (item == 0 || CF.GetTypeID(item) != CF.DictionaryGetTypeID()) continue;
-                var account = CF.DictionaryGetValue(item, Sec.K.AttrAccount); // a CFString (recalled; type-checked here)
-                if (account == 0 || CF.GetTypeID(account) != CF.StringGetTypeID()) continue;
-                if (CF.ToString(account) is { } id && StoredKeyId.IsValid(id)) found.Add((variable, id));
-            }
+            if (accounts is null) throw Unexpected("SecItemCopyMatching", variable, "something other than a list");
+            foreach (var id in accounts)
+                if (StoredKeyId.IsValid(id)) found.Add((variable, id));
         }
         return found;
     }
@@ -182,14 +163,9 @@ internal sealed class KeychainStore : ICredentialStore
     {
         try
         {
-            using var cf = new Owned();
-            var query = cf.Add(CF.DictionaryCreate(
-                [Sec.K.Class, Sec.K.AttrService, Sec.K.AttrAccount, Sec.K.AttrSynchronizable, Sec.K.ReturnAttributes, Sec.K.MatchLimit],
-                [Sec.K.ClassGenericPassword, cf.Add(CF.String(_prefix + ".probe")), cf.Add(CF.String("available")), CF.BooleanFalse, CF.BooleanTrue, Sec.K.MatchLimitOne]));
-            var status = Sec.ItemCopyMatching(query, out var result);
-            cf.Add(result);
+            var status = _items.Find(_prefix + ".probe", "available");
             if (Classify(status) != Outcome.Refused) return true;
-            _log.Warn($"Keychain: the availability check returned {Sec.Describe(status)}; the credential store is unavailable.");
+            _log.Warn($"Keychain: the availability check returned {_items.Describe(status)}; the credential store is unavailable.");
             return false;
         }
         catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException)
@@ -197,14 +173,6 @@ internal sealed class KeychainStore : ICredentialStore
             _log.Warn($"Keychain: Security.framework could not be loaded ({e.GetType().Name}); the credential store is unavailable.");
             return false;
         }
-    }
-
-    /// <summary>The base query every per-entry call uses, plus <paramref name="extra"/>: class, service, account, not synchronisable.</summary>
-    private nint Query(Owned cf, string variable, string id, params (nint Key, nint Value)[] extra)
-    {
-        nint[] keys = [Sec.K.Class, Sec.K.AttrService, Sec.K.AttrAccount, Sec.K.AttrSynchronizable, .. extra.Select(e => e.Key)];
-        nint[] values = [Sec.K.ClassGenericPassword, cf.Add(CF.String(Service(_prefix, variable))), cf.Add(CF.String(id)), CF.BooleanFalse, .. extra.Select(e => e.Value)];
-        return CF.DictionaryCreate(keys, values);
     }
 
     /// <summary>What a SecItem status means to the store. Only errSecItemNotFound is "no entry"; every other failure, including
@@ -245,23 +213,5 @@ internal sealed class KeychainStore : ICredentialStore
         _failed = true;
         _log.Warn($"Keychain: {call} on {Service(_prefix, variable)} returned {what}; the credential store is unavailable.");
         return new CredentialStoreException($"{call} returned {what}.");
-    }
-
-    /// <summary>The CF objects one call created or copied, released together (0 is skipped). kSec* and kCFBoolean* globals are never added.</summary>
-    private sealed class Owned : IDisposable
-    {
-        private readonly List<nint> _objects = [];
-
-        public nint Add(nint cf)
-        {
-            if (cf != 0) _objects.Add(cf);
-            return cf;
-        }
-
-        public void Dispose()
-        {
-            foreach (var cf in _objects) CF.Release(cf);
-            _objects.Clear();
-        }
     }
 }
