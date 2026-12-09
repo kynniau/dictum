@@ -6,7 +6,7 @@ namespace Dictum.Mac.Audio;
 
 /// <summary>
 /// The native calls a process-tap capture makes, one per Core Audio function, so the order, the error handling and the
-/// teardown in <see cref="TapSession"/> are tested without Core Audio (ProcessTapCaptureTests). Each returns the OSStatus.
+/// teardown in <see cref="TapSession"/> are tested without Core Audio (MacSystemAudioTests). Each returns the OSStatus.
 /// </summary>
 internal interface IProcessTapNative
 {

@@ -15,10 +15,11 @@ public sealed class TimestampedTrack
     /// trails the clock by this much, and a stall fills silence up to this far behind the clock.
     /// </summary>
     /// <remarks>
-    /// simplification: fixed idle threshold and packet grace; retire after device latency measurements.
-    /// Known limit: a packet batch delayed longer than the 250 ms grace (for example a near-second stall under heavy load)
-    /// lands after the silence <see cref="Pulse"/> synthesised, so its speech is kept but shifted later by the excess delay,
-    /// and the track can run that much past Stop. Retire when the segmenter can cut pauses from the clock without zeros.
+    /// simplification: a fixed packet grace (250 ms) and stall threshold (<see cref="Stall"/>, 500 ms), not measured per device.
+    /// Ceiling (the known limit): a packet batch delayed longer than the 250 ms grace (for example a near-second stall under
+    /// heavy load) lands after the silence <see cref="Pulse"/> synthesised, so its speech is kept but shifted later by the
+    /// excess delay, and the track can run that much past Stop (pinned in TimestampedTrackTests). Retire when device latency
+    /// measurements set these per device, or when the segmenter can cut pauses from the clock without zeros.
     /// </remarks>
     public static readonly TimeSpan Grace = TimeSpan.FromMilliseconds(250);
 
