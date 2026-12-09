@@ -17,11 +17,14 @@ import Foundation
 let PROPOSED_ImportButton = "Bring in a recording"
 let APPROVED_ImportHeading = "Before you bring in a recording"
 let APPROVED_ImportAgreement = "Only bring in a recording when everyone on it was told it was being recorded and agreed. If you are not sure, do not bring it in."
+/// Replaces APPROVED_ImportAgreement on screen (owner, 09/12/2026: turn on transcripts for recordings brought in, and
+/// tell people about every aspect). The people on the recording must have been told what is made from it.
+let PROPOSED_ImportAgreementAll = "Only bring in a recording when everyone on it agreed to be recorded and was told it may be transcribed, labelled by who spoke, and summarised with actions. If you are not sure, do not bring it in."
 
 let APPROVED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
 let APPROVED_ImportPointOriginal = "The recording you chose stays where it is, for example in Notes or Files, and is not encrypted by this app. Delete it there yourself if you do not want it kept."
 let PROPOSED_ImportPoints = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessing, APPROVED_ImportPointOriginal]
-let PROPOSED_ImportPointsKept = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessingKept, APPROVED_ImportPointOriginal]
+let PROPOSED_ImportPointsKept = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, PROPOSED_PointProcessingKeptAll, APPROVED_ImportPointOriginal]
 
 let APPROVED_ImportAnnounced = "The phone announced the recording to everyone"
 let APPROVED_ImportChooseHow = "Choose how everyone agreed before you bring it in."
@@ -35,10 +38,11 @@ let PROPOSED_ImportUnreadable = "That file could not be read as a sound recordin
 let PROPOSED_ImportFailed = "The recording could not be brought in. The file you chose has not been changed."
 let PROPOSED_ImportBusy = "That recording was not brought in because the app was busy. Share it again from this screen."
 
-let PROPOSED_ImportScriptVersion = "APPROVED-ios-import-2026-12-09-v2"
-let PROPOSED_ImportScriptVersionKept = "APPROVED-ios-import-kept-2026-12-09-v2"
-/// The keep-on import notice before 09/12/2026 ("on this phone"); same coverage as the current one.
-let PROPOSED_ImportScriptVersionKeptEarlier = "PROPOSED-ios-import-kept-2026-11-18-v1"
+let PROPOSED_ImportScriptVersion = "PROPOSED-ios-import-2026-12-09-v3"
+let PROPOSED_ImportScriptVersionKept = "PROPOSED-ios-import-kept-2026-12-09-v3"
+/// Earlier keep-on import notices. They did not ask whether people were told about transcripts, so a recording
+/// brought in under one is transcribed on the device only in the owner's test mode.
+let PROPOSED_ImportScriptVersionsKeptEarlier: Set<String> = ["APPROVED-ios-import-kept-2026-12-09-v2", "PROPOSED-ios-import-kept-2026-11-18-v1"]
 
 // MARK: - The notice recorded with a recording brought in
 
@@ -55,7 +59,7 @@ enum ImportNotice {
     static func version(keep: Bool) -> String { keep ? PROPOSED_ImportScriptVersionKept : PROPOSED_ImportScriptVersion }
     /// The exact text shown, saved in the bundle's confirmation as the script that was shown.
     static func script(keep: Bool) -> String {
-        APPROVED_ImportAgreement + "\n\n" + points(keep: keep).joined(separator: "\n")
+        PROPOSED_ImportAgreementAll + "\n\n" + points(keep: keep).joined(separator: "\n")
     }
 
     static func label(how: String) -> String {
@@ -70,16 +74,16 @@ enum ImportNotice {
 /// Which notices allow a transcript to be made on this device.
 ///
 /// The keep-on notice read to a room says transcripts and summaries can be made and kept on this device, so it covers
-/// it. The notice confirmed for a recording brought in does not: the people on that recording were told only that it
-/// was being recorded (the phone's own announcement is one of the answers), not that a transcript would be made on
-/// this phone. So a recording brought in is transcribed here only in the owner's test mode (TestMode, DEBUG builds),
-/// until an import notice that tells people so is approved (owner's decision, 18/11/2026). Every other notice (the
-/// keep-off notices say the computer makes them) is never transcribed on the phone.
+/// it. Since 09/12/2026 the keep-on notice for a recording brought in covers it too: the person bringing it in confirms
+/// that everyone on it was told it may be transcribed, labelled by who spoke and summarised (owner: "turn it on").
+/// Earlier import notices asked only whether people were told it was being recorded, so a recording brought in under
+/// one is transcribed here only in the owner's test mode (TestMode, DEBUG builds), as decided 18/11/2026. The keep-off
+/// notices say the computer makes the transcript, so they are never transcribed on the device.
 enum OnDeviceNotice {
     /// Notices that tell the people in the meeting about transcripts on this device.
-    static let told: Set<String> = [PROPOSED_ScriptVersionKept, PROPOSED_ScriptVersionKeptEarlier]
+    static let told: Set<String> = Set([PROPOSED_ScriptVersionKept, PROPOSED_ImportScriptVersionKept]).union(PROPOSED_ScriptVersionsKeptEarlier)
     /// Notices that cover it in the owner's test mode only.
-    static let testOnly: Set<String> = [PROPOSED_ImportScriptVersionKept, PROPOSED_ImportScriptVersionKeptEarlier]
+    static let testOnly: Set<String> = PROPOSED_ImportScriptVersionsKeptEarlier
 
     /// `history` is the bundle's recorded script versions, oldest first; the first is the notice it was made under.
     static func covers(_ history: [String], testMode: Bool) -> Bool {
@@ -272,28 +276,31 @@ enum CallImportSelfCheck {
         check("notice: four different versions",
               Set([PROPOSED_ScriptVersion, PROPOSED_ScriptVersionKept, ImportNotice.version(keep: false), ImportNotice.version(keep: true)]).count, 4)
         check("notice: the script recorded is the text shown",
-              ImportNotice.script(keep: true), APPROVED_ImportAgreement + "\n\n" + PROPOSED_ImportPointsKept.joined(separator: "\n"))
-        check("notice: keep-on says the transcript is made here", ImportNotice.points(keep: true).contains(APPROVED_PointProcessingKept), true)
+              ImportNotice.script(keep: true), PROPOSED_ImportAgreementAll + "\n\n" + PROPOSED_ImportPointsKept.joined(separator: "\n"))
+        check("notice: keep-on says what is made here", ImportNotice.points(keep: true).contains(PROPOSED_PointProcessingKeptAll), true)
         check("notice: keep-off says the computer makes it", ImportNotice.points(keep: false).contains(APPROVED_PointProcessing), true)
+        check("notice: the instruction says people were told about transcripts, speakers and summaries",
+              ["transcribed", "who spoke", "summarised"].allSatisfy { PROPOSED_ImportAgreementAll.contains($0) }, true)
+        check("notice: the room points name transcript, speakers, summary and actions",
+              [PROPOSED_PointProcessingAll, PROPOSED_PointProcessingKeptAll].map { p in
+                  ["transcript", "who spoke", "summary", "actions"].allSatisfy { p.contains($0) } }, [true, true])
 
         // Which notices allow a transcript on this device.
         check("on-device: the keep-on room notice", OnDeviceNotice.covers([PROPOSED_ScriptVersionKept], testMode: false), true)
         check("on-device: the keep-on room notice, test mode on", OnDeviceNotice.covers([PROPOSED_ScriptVersionKept], testMode: true), true)
-        check("on-device: meetings kept under the earlier keep-on notice stay covered",
-              OnDeviceNotice.covers([PROPOSED_ScriptVersionKeptEarlier], testMode: false), true)
-        check("on-device: the earlier brought-in notice stays test-only",
-              [OnDeviceNotice.covers([PROPOSED_ImportScriptVersionKeptEarlier], testMode: false),
-               OnDeviceNotice.covers([PROPOSED_ImportScriptVersionKeptEarlier], testMode: true)], [false, true])
+        check("on-device: meetings kept under earlier keep-on notices stay covered",
+              PROPOSED_ScriptVersionsKeptEarlier.map { OnDeviceNotice.covers([$0], testMode: false) }, [true, true])
+        check("on-device: a recording brought in under the current keep-on notice is covered",
+              OnDeviceNotice.covers([ImportNotice.version(keep: true)], testMode: false), true)
+        check("on-device: earlier brought-in notices stay test-only",
+              PROPOSED_ImportScriptVersionsKeptEarlier.sorted().flatMap { v in
+                  [OnDeviceNotice.covers([v], testMode: false), OnDeviceNotice.covers([v], testMode: true)] }, [false, true, false, true])
         check("notice: the changed wording has new versions",
-              [PROPOSED_ScriptVersionKept == PROPOSED_ScriptVersionKeptEarlier,
-               PROPOSED_ImportScriptVersionKept == PROPOSED_ImportScriptVersionKeptEarlier], [false, false])
+              [PROPOSED_ScriptVersionsKeptEarlier.contains(PROPOSED_ScriptVersionKept),
+               PROPOSED_ImportScriptVersionsKeptEarlier.contains(PROPOSED_ImportScriptVersionKept)], [false, false])
         check("notice: no point says phone (the app runs on iPad too)",
               (PROPOSED_PointsKept + PROPOSED_Points + ImportNotice.points(keep: true) + ImportNotice.points(keep: false))
                 .filter { $0.lowercased().contains("phone") }, [])
-        check("on-device: a recording brought in is not covered outside test mode",
-              OnDeviceNotice.covers([ImportNotice.version(keep: true)], testMode: false), false)
-        check("on-device: a recording brought in is covered in test mode",
-              OnDeviceNotice.covers([ImportNotice.version(keep: true)], testMode: true), true)
         check("on-device: not the keep-off room notice", OnDeviceNotice.covers([PROPOSED_ScriptVersion], testMode: false), false)
         check("on-device: not the keep-off room notice, even in test mode", OnDeviceNotice.covers([PROPOSED_ScriptVersion], testMode: true), false)
         check("on-device: not the keep-off brought-in notice, even in test mode",
@@ -301,8 +308,8 @@ enum CallImportSelfCheck {
         check("on-device: no notice, no transcript", OnDeviceNotice.covers([], testMode: true), false)
         check("on-device: the first notice decides",
               OnDeviceNotice.covers([ImportNotice.version(keep: false), ImportNotice.version(keep: true)], testMode: true), false)
-        check("on-device: a later room notice does not cover a recording brought in",
-              OnDeviceNotice.covers([ImportNotice.version(keep: true), PROPOSED_ScriptVersionKept], testMode: false), false)
+        check("on-device: a later room notice does not cover an earlier brought-in recording",
+              OnDeviceNotice.covers([PROPOSED_ImportScriptVersionsKeptEarlier.sorted()[0], PROPOSED_ScriptVersionKept], testMode: false), false)
 
         // The handed-over copy: only a file directly in Documents/Inbox is ever removed.
         check("inbox: a file in Inbox", ImportInbox.isHandedOver("/d/Documents/Inbox/call.m4a", documents: "/d/Documents"), true)
