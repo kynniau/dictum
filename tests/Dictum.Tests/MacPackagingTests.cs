@@ -36,7 +36,7 @@ public sealed class MacPackagingTests
         Assert.Equal("public.app-category.productivity", plist["LSApplicationCategoryType"].Value);
         // APPROVED by the owner 23/10/2026 (DECISIONS): true with cloud speech (1.3) on as well.
         Assert.Equal("Dictum uses the microphone only while it is recording (from your hotkey until the recording stops) and for the microphone test. The audio stays on this Mac unless you turn on cloud speech.", plist["NSMicrophoneUsageDescription"].Value);
-        // PROPOSED (system-audio lane 09/12/2026, awaiting the owner; DECISIONS entry to follow PR #119): the prompt macOS shows
+        // APPROVED by the owner 10/12/2026 00:34 AEDT (system-audio lane; DECISIONS entry to follow PR #119): do not reword. The prompt macOS shows
         // when Meetings first records the Mac's sound. Meetings is hidden on the Mac, so no build shows it yet.
         Assert.Equal("Dictum records the sound from your Mac during a meeting so the other speakers are in the transcript. The audio stays on this Mac unless you turn on cloud speech.", plist["NSAudioCaptureUsageDescription"].Value);
         Assert.Equal("© 2026 Kynni Pty Ltd", plist["NSHumanReadableCopyright"].Value);
