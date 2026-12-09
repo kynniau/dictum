@@ -197,7 +197,42 @@ public sealed class MacImportDecoderTests(ITestOutputHelper output) : IDisposabl
         Assert.False(IsOpen(path), "The native file was left open after a successful decode.");
     }
 
+    // The file opens, then the reader rejects it after the open: a CAF with a sample rate of 0 (the reader's own check), and
+    // one in a codec nothing decodes ('zzzz', so setting the client format fails with 'fmt?', observed 10/12/2026).
+    [Theory]
+    [InlineData(0.0, "lpcm", "no audio channels or no sample rate")]
+    [InlineData(16000.0, "zzzz", "kExtAudioFileProperty_ClientDataFormat")]
+    public void A_file_rejected_after_it_opens_releases_the_file(double rate, string codec, string reason)
+    {
+        RequireMac();
+        Assert.SkipUnless(File.Exists(Lsof), Lsof + " is missing, so an open file cannot be observed.");
+        var readable = Write("readable.caf", Caf(16000, "lpcm"));
+        using (new ExtAudioFileReader(readable)) Assert.True(IsOpen(readable), "lsof did not see the open file, so it cannot see a leak.");
+        var path = Write("rejected.caf", Caf(rate, codec));
+        var error = Assert.Throws<NotSupportedException>(() => new ExtAudioFileDecoder().Decode(path));
+        output.WriteLine(error.Message);
+        Assert.Contains(reason, error.Message);
+        Assert.False(IsOpen(path), "The native file was left open after the reader rejected its format.");
+    }
+
     // ---- Helpers ----
+
+    /// <summary>A mono CAF (Apple's Core Audio Format: big-endian 'caff' header, 'desc' chunk, 'data' chunk) of 2000 silent 16-bit frames.</summary>
+    private static byte[] Caf(double rate, string codec)
+    {
+        var bytes = new byte[8 + 12 + 32 + 12 + 4 + 4000];
+        var span = bytes.AsSpan();
+        "caff"u8.CopyTo(span); System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(span[4..], 1);
+        "desc"u8.CopyTo(span[8..]); System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(span[12..], 32);
+        var desc = span[20..];
+        System.Buffers.Binary.BinaryPrimitives.WriteDoubleBigEndian(desc, rate);
+        System.Text.Encoding.ASCII.GetBytes(codec).CopyTo(desc[8..]);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(desc[12..], codec == "lpcm" ? 2u : 0u); // signed integer
+        foreach (var (offset, value) in new[] { (16, 2u), (20, 1u), (24, 1u), (28, codec == "lpcm" ? 16u : 0u) }) // bytes/packet, frames/packet, channels, bits
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(desc[offset..], value);
+        "data"u8.CopyTo(span[52..]); System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(span[56..], 4 + 4000); // edit count, then samples
+        return bytes;
+    }
 
     private static void RequireMac() => Assert.SkipUnless(OperatingSystem.IsMacOS(), "Extended Audio File Services exist only on macOS.");
 
