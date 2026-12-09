@@ -854,7 +854,8 @@ h1 {
   color: #8A5A00;
 }
 
-.status-next {
+.status-next,
+.status-soon {
   background: var(--surface-2);
   color: var(--text-3);
 }
