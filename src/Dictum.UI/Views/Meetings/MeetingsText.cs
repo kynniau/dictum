@@ -189,6 +189,13 @@ internal static class MeetingsText
     public const string APPROVED_OwnKeyEngine = "My own Claude or OpenAI key (transcript text leaves this PC)";
     // APPROVED 05/11/2026 09:13 AEDT (owner; not reviewed by a lawyer): do not reword.
     public const string APPROVED_DriveWarning = "Dictum has not confirmed that this drive has whole-drive encryption. Dictum encrypts saved meeting content, but other files may be readable if someone takes the drive. Check the drive’s encryption settings in Windows.";
+    // The approved warning's last sentence, the only words in it that name the platform. A platform with its own sentence
+    // (PlatformWords.DriveEncryptionCheck; the Mac's is PROPOSED 09/12/2026) shows the approved warning with that sentence in its place;
+    // Windows shows the approved warning itself, byte for byte.
+    internal const string DriveWarningWindowsCheck = "Check the drive’s encryption settings in Windows.";
+    public static string DriveWarning(Dictum.Platform.PlatformWords words) => words.DriveEncryptionCheck is { } check
+        ? APPROVED_DriveWarning[..^DriveWarningWindowsCheck.Length] + check
+        : APPROVED_DriveWarning;
     // APPROVED 05/11/2026 09:13 AEDT (owner; not reviewed by a lawyer): do not reword.
     public const string APPROVED_Dismiss = "Dismiss on this computer";
     public const string PROPOSED_Existing = "Open existing meetings";
