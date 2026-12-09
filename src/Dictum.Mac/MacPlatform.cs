@@ -115,6 +115,11 @@ public sealed class MacPlatform : IPlatform, IDisposable
 
     public IAudioDecoder AudioDecoder { get; } = new Dictum.Meetings.Import.WavOnlyDecoder();
 
+    // simplification: Meetings and Learn my voice stay hidden on the Mac even with the Keychain store on (owner, 09/12/2026).
+    // Retire when loopback capture, a non-WAV import decoder and a FileVault check have all landed and the owner has
+    // approved the Mac release-notes copy.
+    public bool MeetingsReady => false;
+
     public IReadOnlyList<AudioDeviceInfo> ListCaptureDevices() => CaptureDevices.List();
 
     public IStartupRegistration Startup => _startup.Value;

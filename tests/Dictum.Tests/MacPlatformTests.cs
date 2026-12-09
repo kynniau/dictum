@@ -54,4 +54,11 @@ public sealed class MacPlatformTests
         Assert.Equal(Path.Combine(Path.GetTempPath(), "Dictum"), platform.ExePath);
         Assert.Null(platform.Bundle); // a temp folder is not Dictum.app/Contents/MacOS
     }
+
+    [Fact]
+    public void The_mac_platform_holds_Meetings_back_whatever_its_credential_store()
+    {
+        using var platform = new MacPlatform(NullLog.Instance, Path.GetTempPath());
+        Assert.False(platform.MeetingsReady); // owner, 09/12/2026: hidden until loopback, a non-WAV decoder and a FileVault check land
+    }
 }

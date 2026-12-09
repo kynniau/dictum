@@ -7100,3 +7100,15 @@ Pins (tests/Dictum.Tests/MeetingsHiddenWithoutCredentialStoreTests.cs): navigati
 Release note: the owner approved at 00:29 AEDT the first line of packaging/release-notes-mac.md, "**Dictum 1.6.0 for Mac is dictation only.** Meetings and Learn my voice are not in the Mac beta yet.", placed above the 23/10/2026 paragraph, which is unchanged; MacPackagingTests now pins two paragraphs in that order.
 
 Lens follow-up (same day): `SettingsWindow.ShowPage` now returns for a name that is not in the navigation, so a future `OpenSettings("Meetings")` on a platform without a store never builds the Meetings page; pinned by `ShowPage_by_name_never_builds_the_Meetings_page_without_a_store` (observed failing on the original condition).
+
+## Mac: Meetings and Learn my voice held back by the platform after the Keychain store (09/12/2026, branch mac/keychain-store)
+
+Decided by the owner on the evening of 09/12/2026 AEDT ("keep hidden", "quickest route"): ship Keychain API-key storage on the Mac now; Meetings and Learn my voice stay hidden on the Mac.
+
+Why: with PR 119 a Mac build signed by team PX6W25UNPP gets `KeychainStore`, so `Credentials.Available` is true and the gate recorded above (`AppShell.MeetingsAvailable` = `Vault.Available`) would have shown Meetings by itself. Three pieces Meetings needs are still missing on the Mac: system-audio capture (`MacPlatform.CreateLoopbackCapture` returns null), a non-WAV import decoder (the Mac uses `WavOnlyDecoder`), and a FileVault drive-encryption check with Mac wording (`MeetingsHost.BitLockerStatus` is Windows-only).
+
+Gate: a new platform member `IPlatform.MeetingsReady` (Windows `true`, `MacPlatform` `false`, carrying a `// simplification:` comment) and `AppShell.MeetingsAvailable => Vault.Available && Platform.MeetingsReady`. Every surface already behind `MeetingsAvailable` follows unchanged (Settings navigation entry and `ShowPage`, the Learn my voice card, both flyout entries, `OpenMeetings`). No string was added or changed; Windows behaviour is unchanged. The test fake defaults to `true`.
+
+Return: `MacPlatform.MeetingsReady` turns true once loopback capture, a non-WAV decoder and a FileVault check have all landed and the owner has approved new Mac release-notes copy.
+
+Pins: tests/Dictum.Tests/MeetingsHiddenWithoutCredentialStoreTests.cs (with a store available and `MeetingsReady` false: `MeetingsAvailable` false, no Meetings navigation entry and `ShowPage` builds no Meetings page, Learn my voice card and both flyout entries hidden, `OpenMeetings` opens no window; with `MeetingsReady` true: available); tests/Dictum.Tests/MacPlatformTests.cs (`MacPlatform.MeetingsReady` is false); tests/Dictum.Tests/PlatformTests.cs (`WindowsPlatform.MeetingsReady` is true, Windows-only test). Mutation observed: with `MeetingsAvailable` reverted to `Vault.Available`, four of the new tests failed (for example `Assert.DoesNotContain() Failure: Item found in collection` on the navigation) and all passed again once restored.

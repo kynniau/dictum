@@ -52,6 +52,7 @@ public class ArchitectureTests
         Assert.Equal("Windows", platform.Name);
         Assert.False(platform.Package.IsPackaged); // a test run is never packaged
         Assert.Contains("Run key", platform.Startup.Mechanism, StringComparison.OrdinalIgnoreCase); // unpackaged: the HKCU Run key
+        Assert.True(platform.MeetingsReady); // Meetings unchanged on Windows (the Mac hold, 09/12/2026)
     }
 }
 
