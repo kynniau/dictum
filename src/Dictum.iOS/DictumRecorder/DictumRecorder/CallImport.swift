@@ -21,7 +21,7 @@ let APPROVED_ImportAgreement = "Only bring in a recording when everyone on it wa
 /// tell people about every aspect). The people on the recording must have been told what is made from it.
 let APPROVED_ImportAgreementAll = "Only bring in a recording when everyone on it agreed to be recorded and was told it may be transcribed, labelled by who spoke, and summarised with actions. If you are not sure, do not bring it in."
 
-let APPROVED_ImportPointCopy = "Dictum Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
+let APPROVED_ImportPointCopy = "Kynni Recorder makes its own encrypted copy of the sound on this device. No sound is stored in the clear by this app."
 let APPROVED_ImportPointOriginal = "The recording you chose stays where it is, for example in Notes or Files, and is not encrypted by this app. Delete it there yourself if you do not want it kept."
 let PROPOSED_ImportPoints = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessing, APPROVED_ImportPointOriginal]
 let PROPOSED_ImportPointsKept = [APPROVED_ImportPointCopy, APPROVED_PointTransfer, APPROVED_PointProcessingKeptAll, APPROVED_ImportPointOriginal]
@@ -268,6 +268,9 @@ enum CallImportSelfCheck {
         func check<T: Equatable>(_ name: String, _ got: T, _ want: T) {
             out.append("\(got == want ? "PASS" : "FAIL") \(name): got \(got), want \(want)")
         }
+
+        check("copy: the line about the app's own copy carries the app's name (renamed 24/12/2026)",
+              [APPROVED_ImportPointCopy.hasPrefix("Kynni Recorder "), APPROVED_ImportPointCopy.lowercased().contains("dictum")], [true, false])
 
         // The notice: what the desktop reader accepts, and never the same version as a notice read to a room.
         check("notice: an Import-kind agreement", ImportNotice.kind, 1)

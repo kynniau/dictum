@@ -1,12 +1,13 @@
-# Dictum Recorder: App Store listing
+# Kynni Recorder: App Store listing
 
 <!-- APPROVED by the owner 09/12/2026 23:27 AEDT ("Approve as drafted"): do not reword. Enter these exactly in App Store Connect. -->
+<!-- RENAMED 24/12/2026 16:17 AEDT (owner approved): "Dictum Recorder" became "Kynni Recorder" in the app name and four description sentences, nothing else in them changed, and the "Send to computer" bullet says "the computer app". For version 1.0.1. -->
 
 ## App name (30 characters max)
 
-Dictum Recorder
+Kynni Recorder
 
-_Note: Matches the app record created in App Store Connect._
+_Note: The app record in App Store Connect says "Dictum Recorder" until version 1.0.1 is created there with this name._
 
 ## Subtitle (30 max)
 
@@ -22,10 +23,10 @@ Record a meeting or bring in a call recording. Get the transcript, who spoke, a 
 
 Your conversations stay under your control.
 
-Dictum Recorder records meetings on your iPhone or iPad and encrypts the sound as it records. Turn on Keep meetings on this device and it makes the transcript, works out who spoke by comparing voices, and drafts a summary and actions, all on the device itself. Nothing is sent anywhere by the app, and nothing is used to train anyone's AI.
+Kynni Recorder records meetings on your iPhone or iPad and encrypts the sound as it records. Turn on Keep meetings on this device and it makes the transcript, works out who spoke by comparing voices, and drafts a summary and actions, all on the device itself. Nothing is sent anywhere by the app, and nothing is used to train anyone's AI.
 
 BEFORE YOU RECORD
-Dictum Recorder shows you what to tell everyone in the room and asks how they agreed, every time. The agreement is saved with the meeting.
+Kynni Recorder shows you what to tell everyone in the room and asks how they agreed, every time. The agreement is saved with the meeting.
 
 WHAT YOU GET
 • A transcript made on the device
@@ -33,16 +34,22 @@ WHAT YOU GET
 • A draft summary and who does what, to check and agree before everyone leaves
 • An email summary you send yourself, if you choose
 • Your words: fix a name the transcript keeps getting wrong, once
-• Bring in a call recording you already have, and get the same transcript, speakers, summary and actions. Dictum Recorder does not record phone calls itself
+• Bring in a call recording you already have, and get the same transcript, speakers, summary and actions. Kynni Recorder does not record phone calls itself
 • Kept meetings open only with Face ID or your passcode
-• Send to computer: move the encrypted file to Dictum on your computer
+• Send to computer: move the encrypted file to the computer app
 
 PRIVATE BY DESIGN
 No account. No ads. No analytics. No subscription. The code is open source under the MIT licence.
 
-Recording people without their agreement can be against the law. Dictum Recorder is built to make asking easy.
+Recording people without their agreement can be against the law. Kynni Recorder is built to make asking easy.
 
 _Note: Uses only features in the app today. The summary uses Apple's on-device language model, so it needs a device that supports it (Recalled: Apple Intelligence devices); say if you want that stated._
+
+## What's New in version 1.0.1 (4,000 max)
+
+<!-- APPROVED by the owner 24/12/2026 17:03 AEDT ("Approve"): do not reword. -->
+
+Dictum Recorder is now Kynni Recorder. Same app, new name. Nothing else has changed.
 
 ## Keywords (100 max, comma separated)
 

@@ -80,7 +80,7 @@ extension View {
 
 // MARK: - Top bar
 
-/// The mark, the word "Dictum" in the serif and the muted "Recorder · beta" tag, with an optional control on the right.
+/// The mark, the word "Kynni" in the serif and the muted "Recorder · beta" tag, with an optional control on the right.
 struct DictumTopBar<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 

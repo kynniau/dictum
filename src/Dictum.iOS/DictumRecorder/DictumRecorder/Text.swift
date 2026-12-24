@@ -10,6 +10,10 @@
 // footers, the permission prompts and the earlier-notice message) are APPROVED 09/12/2026 21:07 AEDT (owner, line by
 // line on the consent approval sheet; not reviewed by a lawyer): do not reword. They are phone text, not copies of the
 // desktop's. The arrays and scripts built from them keep their PROPOSED_ names but contain approved text only.
+//
+// Renamed 24/12/2026 16:17 AEDT (owner approved the names and each reworded line): "Dictum Recorder" became "Kynni Recorder"
+// in every line, nothing else in those sentences changed, and the two lines that named the computer app say
+// "the computer app". FamilyNameSelfCheck at the end of this file pins it.
 // The three "all aspects" lines (point 3 keep off and keep on, and the instruction for a recording brought in) are
 // APPROVED 09/12/2026 (owner: "Approve all three"; not reviewed by a lawyer): do not reword.
 // The 15 release lines that replace the beta, proof-of-concept and experimental wording are APPROVED 09/12/2026 23:04 AEDT
@@ -45,7 +49,7 @@ let PROPOSED_DefaultTitle = "Meeting"
 
 let APPROVED_Start = "I confirm that I explained this and everyone agreed. Start recording"
 
-let PROPOSED_MicDenied = "Dictum Recorder needs the microphone to record. Allow it in Settings."
+let PROPOSED_MicDenied = "Kynni Recorder needs the microphone to record. Allow it in Settings."
 let PROPOSED_OpenSettings = "Open Settings"
 
 /// The exact text shown on screen 1, saved in the bundle's confirmation as the script that was shown.
@@ -91,14 +95,14 @@ let PROPOSED_SealedHeading = "Sealed"
 let PROPOSED_FileLabel = "File"
 let PROPOSED_SizeLabel = "Size"
 let PROPOSED_CodeLabel = "Transfer code"
-let PROPOSED_CodeHint = "Read these six words into Dictum on your computer when you import the file. They are not saved anywhere. Write them down now if you need them later."
+let PROPOSED_CodeHint = "Read these six words into the computer app when you import the file. They are not saved anywhere. Write them down now if you need them later."
 let PROPOSED_SealedKeptHeading = "Kept on this device"
 let PROPOSED_SealedKeptNote = "This meeting is saved on this device, encrypted, and opens with Face ID or your passcode. To move it to your computer, open it from Meetings and tap Send to computer. You will get six words to type in there."
 let PROPOSED_Share = "Send the file"
 let PROPOSED_Done = "Done"
-let PROPOSED_FilesHint = "The file is also in Files → On My iPhone → Dictum Recorder."
-let PROPOSED_FilesHintPad = "The file is also in Files → On My iPad → Dictum Recorder."
-let PROPOSED_IncompleteNote = "Cut short: Dictum will show this when it is imported."
+let PROPOSED_FilesHint = "The file is also in Files → On My iPhone → Kynni Recorder."
+let PROPOSED_FilesHintPad = "The file is also in Files → On My iPad → Kynni Recorder."
+let PROPOSED_IncompleteNote = "Cut short: the computer app will show this when it is imported."
 
 // MARK: - Screen 4: Recovered
 
@@ -167,10 +171,10 @@ let PROPOSED_FactYes = "Yes"
 let PROPOSED_FactNo = "No (a network was available)"
 
 /// Copied by hand into Info.plist as NSSpeechRecognitionUsageDescription (a plist cannot read this constant).
-let APPROVED_SpeechUsage = "Dictum Recorder can show an experimental on-device transcript while you record. Speech is processed on this device only."
+let APPROVED_SpeechUsage = "Kynni Recorder can show an experimental on-device transcript while you record. Speech is processed on this device only."
 /// Replaces APPROVED_SpeechUsage for the App Store (no "experimental"; owner, 09/12/2026). Copied by hand into
 /// Info.plist as NSSpeechRecognitionUsageDescription.
-let APPROVED_SpeechUsageRelease = "Dictum Recorder turns speech into text on this device, while you record and for meetings you keep. Speech is processed on this device only."
+let APPROVED_SpeechUsageRelease = "Kynni Recorder turns speech into text on this device, while you record and for meetings you keep. Speech is processed on this device only."
 
 // MARK: - Experimental speaker identification (with the on-device transcript switch)
 
@@ -233,7 +237,7 @@ let PROPOSED_FactNotRun = "Not run"
 
 // MARK: - Brand and home screen (proof of concept)
 
-let PROPOSED_BrandName = "Dictum"
+let PROPOSED_BrandName = "Kynni"
 let APPROVED_RecorderTag = "Recorder"
 let APPROVED_ProofOfConcept = "Free and open source. No account, no ads, nothing sent anywhere by this app."
 let PROPOSED_NewMeeting = "New meeting"
@@ -284,7 +288,7 @@ let PROPOSED_AboutVersion = "Version"
 let PROPOSED_AboutBuild = "Build"
 let PROPOSED_BuildShaUnknown = "Not stamped"
 let PROPOSED_AboutLicences = "Licences"
-let PROPOSED_LicenceDictum = "Dictum Recorder: MIT licence, Kynni Pty Ltd"
+let PROPOSED_LicenceDictum = "Kynni Recorder: MIT licence, Kynni Pty Ltd"
 let PROPOSED_LicenceSherpa = "sherpa-onnx: Apache License 2.0"
 let PROPOSED_LicenceOnnx = "ONNX Runtime: MIT licence, Microsoft"
 let PROPOSED_LicenceCampPlus = "3D-Speaker CAM++ speaker model: Apache License 2.0"
@@ -394,7 +398,7 @@ let APPROVED_EmailSealedLine = "The recording of this meeting is sealed and held
 // MARK: - Meetings kept on this device (17/11/2026)
 
 /// Copied by hand into Info.plist as NSFaceIDUsageDescription (a plist cannot read this constant).
-let APPROVED_FaceIDUsage = "Dictum Recorder uses Face ID to open your saved meetings."
+let APPROVED_FaceIDUsage = "Kynni Recorder uses Face ID to open your saved meetings."
 /// The reason shown in the Face ID / passcode prompt.
 let PROPOSED_FaceIDReason = "Open your saved meetings"
 let PROPOSED_Meetings = "Meetings"
@@ -481,7 +485,7 @@ let PROPOSED_TestModeNoCode = "The code could not be saved. Meetings will get a 
 let PROPOSED_HostVoiceTitle = "Your voice"
 let PROPOSED_HostVoiceRowNote = "Record a short sample once, so your own lines in each meeting's transcript show your name."
 let PROPOSED_HostVoiceIntro = "Read the passage below aloud in your normal voice for about 30 seconds. After that, in each meeting, the speaker whose voice matches yours is shown with the name you type here."
-let PROPOSED_HostVoicePrivacy = "Dictum Recorder keeps a voice-print, a list of numbers made from your voice, not the recording. The recording is discarded as soon as the voice-print is made. The voice-print stays on this device, is never put in a meeting file, and you can remove it here at any time."
+let PROPOSED_HostVoicePrivacy = "Kynni Recorder keeps a voice-print, a list of numbers made from your voice, not the recording. The recording is discarded as soon as the voice-print is made. The voice-print stays on this device, is never put in a meeting file, and you can remove it here at any time."
 let PROPOSED_HostVoiceNameField = "Name to show for you"
 let PROPOSED_HostVoicePassageHeading = "Read this aloud"
 let PROPOSED_HostVoicePassage = "On most mornings I make a cup of tea before I open the window and check the weather. If the sky is clear, I walk to the shops to buy bread, milk and a few pieces of fruit. Along the way I pass a small park where children play and dogs chase each other across the grass. Later I sort the post, water the plants on the back step, and write a short list of the jobs I would like to finish before dinner."
@@ -604,6 +608,34 @@ enum ReleaseWordingSelfCheck {
             let hit = banned.filter { line.lowercased().contains($0) }
             return (hit.isEmpty ? "PASS" : "FAIL") + " release wording: \(line.prefix(50))" + (hit.isEmpty ? "" : " says \(hit)")
         }
+    }
+}
+#endif
+
+#if DEBUG
+/// The family was renamed on 24/12/2026 (owner): the phone app is "Kynni Recorder". No line a person reads may carry the
+/// old name, and the permission prompts in the built app's Info.plist must match the approved text here (they are
+/// copied by hand). `info` is the built app's Info.plist; pass nil to check the lines in this file only.
+/// The "Dictum" marker inside the meeting file is not a line a person reads and must never change.
+enum FamilyNameSelfCheck {
+    static let name = "Kynni Recorder"
+    static let old = "dictum"
+    static let named = [APPROVED_FaceIDUsage, APPROVED_SpeechUsageRelease, APPROVED_SpeechUsage, PROPOSED_MicDenied,
+                        PROPOSED_FilesHint, PROPOSED_FilesHintPad, PROPOSED_LicenceDictum, PROPOSED_HostVoicePrivacy]
+    static let unnamed = [PROPOSED_CodeHint, PROPOSED_IncompleteNote]
+    static func run(info: [String: Any]?) -> [String] {
+        var out: [String] = []
+        func check(_ what: String, _ ok: Bool) { out.append((ok ? "PASS" : "FAIL") + " family name: " + what) }
+        check("the header reads \(name)", PROPOSED_BrandName + " " + APPROVED_RecorderTag == name)
+        for line in named { check("names the app: \(line.prefix(50))", line.contains(name)) }
+        for line in named + unnamed { check("old name gone: \(line.prefix(50))", !line.lowercased().contains(old)) }
+        guard let info else { return out }
+        check("icon name", info["CFBundleDisplayName"] as? String == name)
+        check("Face ID prompt is the approved text", info["NSFaceIDUsageDescription"] as? String == APPROVED_FaceIDUsage)
+        check("speech prompt is the approved text", info["NSSpeechRecognitionUsageDescription"] as? String == APPROVED_SpeechUsageRelease)
+        let mic = info["NSMicrophoneUsageDescription"] as? String ?? ""
+        check("microphone prompt names the app", mic.hasPrefix(name + " ") && !mic.lowercased().contains(old))
+        return out
     }
 }
 #endif
