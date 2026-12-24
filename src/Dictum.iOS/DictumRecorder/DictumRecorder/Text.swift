@@ -49,6 +49,9 @@ let PROPOSED_DefaultTitle = "Meeting"
 
 let APPROVED_Start = "I confirm that I explained this and everyone agreed. Start recording"
 
+/// The microphone permission prompt. iOS reads it from Info.plist (NSMicrophoneUsageDescription), where it is copied
+/// by hand; FamilyNameSelfCheck compares the two.
+let PROPOSED_MicUsage = "Kynni Recorder uses the microphone to record a meeting you start. The sound is encrypted as it is recorded."
 let PROPOSED_MicDenied = "Kynni Recorder needs the microphone to record. Allow it in Settings."
 let PROPOSED_OpenSettings = "Open Settings"
 
@@ -620,7 +623,7 @@ enum ReleaseWordingSelfCheck {
 enum FamilyNameSelfCheck {
     static let name = "Kynni Recorder"
     static let old = "dictum"
-    static let named = [APPROVED_FaceIDUsage, APPROVED_SpeechUsageRelease, APPROVED_SpeechUsage, PROPOSED_MicDenied,
+    static let named = [APPROVED_FaceIDUsage, APPROVED_SpeechUsageRelease, APPROVED_SpeechUsage, PROPOSED_MicUsage, PROPOSED_MicDenied,
                         PROPOSED_FilesHint, PROPOSED_FilesHintPad, PROPOSED_LicenceDictum, PROPOSED_HostVoicePrivacy]
     static let unnamed = [PROPOSED_CodeHint, PROPOSED_IncompleteNote]
     static func run(info: [String: Any]?) -> [String] {
@@ -629,12 +632,14 @@ enum FamilyNameSelfCheck {
         check("the header reads \(name)", PROPOSED_BrandName + " " + APPROVED_RecorderTag == name)
         for line in named { check("names the app: \(line.prefix(50))", line.contains(name)) }
         for line in named + unnamed { check("old name gone: \(line.prefix(50))", !line.lowercased().contains(old)) }
-        guard let info else { return out }
+        guard let info else {
+            out.append("SKIP family name: no Info.plist given, so the icon name and the three prompts were not checked")
+            return out
+        }
         check("icon name", info["CFBundleDisplayName"] as? String == name)
         check("Face ID prompt is the approved text", info["NSFaceIDUsageDescription"] as? String == APPROVED_FaceIDUsage)
         check("speech prompt is the approved text", info["NSSpeechRecognitionUsageDescription"] as? String == APPROVED_SpeechUsageRelease)
-        let mic = info["NSMicrophoneUsageDescription"] as? String ?? ""
-        check("microphone prompt names the app", mic.hasPrefix(name + " ") && !mic.lowercased().contains(old))
+        check("microphone prompt is the approved text", info["NSMicrophoneUsageDescription"] as? String == PROPOSED_MicUsage)
         return out
     }
 }

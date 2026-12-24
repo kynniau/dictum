@@ -38,8 +38,15 @@ let PROPOSED_ImportUnreadable = "That file could not be read as a sound recordin
 let PROPOSED_ImportFailed = "The recording could not be brought in. The file you chose has not been changed."
 let PROPOSED_ImportBusy = "That recording was not brought in because the app was busy. Share it again from this screen."
 
-let PROPOSED_ImportScriptVersion = "APPROVED-ios-import-2026-12-09-v3"
-let PROPOSED_ImportScriptVersionKept = "APPROVED-ios-import-kept-2026-12-09-v3"
+/// New versions on 24/12/2026: the first point now names the app "Kynni Recorder" (the rename). The owner approved the
+/// renamed line at 16:17 AEDT and, told at 21:49 AEDT that it is part of this saved notice, chose to keep it under a
+/// new version. A version names one exact text, so any change to the text shown needs a new version here;
+/// CallImportSelfCheck pins the two together.
+let PROPOSED_ImportScriptVersion = "APPROVED-ios-import-2026-12-24-v4"
+let PROPOSED_ImportScriptVersionKept = "APPROVED-ios-import-kept-2026-12-24-v4"
+/// The keep-on import notice before the rename. Only the app's name differs from the current one, so a recording
+/// brought in under it stays covered for a transcript on this device, test mode or not.
+let PROPOSED_ImportScriptVersionsKeptCovered: Set<String> = ["APPROVED-ios-import-kept-2026-12-09-v3"]
 /// Earlier keep-on import notices. They did not ask whether people were told about transcripts, so a recording
 /// brought in under one is transcribed on the device only in the owner's test mode.
 let PROPOSED_ImportScriptVersionsKeptEarlier: Set<String> = ["APPROVED-ios-import-kept-2026-12-09-v2", "PROPOSED-ios-import-kept-2026-11-18-v1"]
@@ -81,7 +88,8 @@ enum ImportNotice {
 /// notices say the computer makes the transcript, so they are never transcribed on the device.
 enum OnDeviceNotice {
     /// Notices that tell the people in the meeting about transcripts on this device.
-    static let told: Set<String> = Set([PROPOSED_ScriptVersionKept, PROPOSED_ImportScriptVersionKept]).union(PROPOSED_ScriptVersionsKeptEarlier)
+    static let told: Set<String> = Set([PROPOSED_ScriptVersionKept, PROPOSED_ImportScriptVersionKept])
+        .union(PROPOSED_ScriptVersionsKeptEarlier).union(PROPOSED_ImportScriptVersionsKeptCovered)
     /// Notices that cover it in the owner's test mode only.
     static let testOnly: Set<String> = PROPOSED_ImportScriptVersionsKeptEarlier
 
@@ -263,6 +271,11 @@ enum ImportInbox {
 /// One line per check, "PASS …" or "FAIL …". Needs no device: the sound checks write a made-up tone to the temporary
 /// folder, read it back through `ImportAudio.decode`, and delete it.
 enum CallImportSelfCheck {
+    /// A fixed fingerprint of a text (FNV-1a, 64-bit), the same on every run and machine. Not for security.
+    static func pin(_ text: String) -> UInt64 {
+        text.utf8.reduce(14695981039346656037) { ($0 ^ UInt64($1)) &* 1099511628211 }
+    }
+
     static func run() -> [String] {
         var out: [String] = []
         func check<T: Equatable>(_ name: String, _ got: T, _ want: T) {
@@ -298,9 +311,17 @@ enum CallImportSelfCheck {
         check("on-device: earlier brought-in notices stay test-only",
               PROPOSED_ImportScriptVersionsKeptEarlier.sorted().flatMap { v in
                   [OnDeviceNotice.covers([v], testMode: false), OnDeviceNotice.covers([v], testMode: true)] }, [false, true, false, true])
+        check("on-device: a recording brought in under the keep-on notice before the rename stays covered",
+              PROPOSED_ImportScriptVersionsKeptCovered.map { OnDeviceNotice.covers([$0], testMode: false) }, [true])
         check("notice: the changed wording has new versions",
               [PROPOSED_ScriptVersionsKeptEarlier.contains(PROPOSED_ScriptVersionKept),
-               PROPOSED_ImportScriptVersionsKeptEarlier.contains(PROPOSED_ImportScriptVersionKept)], [false, false])
+               PROPOSED_ImportScriptVersionsKeptEarlier.contains(PROPOSED_ImportScriptVersionKept),
+               PROPOSED_ImportScriptVersionsKeptCovered.contains(PROPOSED_ImportScriptVersionKept)], [false, false, false])
+        // A version names one exact text. If this fails because the text shown changed, give the notice a new version
+        // (and keep the old one covered only if it tells people the same things), then update the pin.
+        check("notice: each brought-in version is pinned to the exact text shown",
+              [false, true].map { keep in "\(ImportNotice.version(keep: keep)) \(pin(ImportNotice.script(keep: keep)))" },
+              ["APPROVED-ios-import-2026-12-24-v4 10392149466275325710", "APPROVED-ios-import-kept-2026-12-24-v4 10476059213906517497"])
         check("notice: no point says phone (the app runs on iPad too)",
               (PROPOSED_PointsKept + PROPOSED_Points + ImportNotice.points(keep: true) + ImportNotice.points(keep: false))
                 .filter { $0.lowercased().contains("phone") }, [])

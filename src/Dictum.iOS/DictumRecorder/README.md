@@ -29,7 +29,7 @@ xcodebuild -project src/Dictum.iOS/DictumRecorder/DictumRecorder.xcodeproj -sche
 6. On first use of Start, the phone asks for microphone access. Allow it.
 
 Recording keeps going with the screen locked (background audio mode). The sealed file is shown in
-Files → On My iPhone → Dictum Recorder, and can be sent with the share button.
+Files → On My iPhone → Kynni Recorder, and can be sent with the share button.
 
 ## Proposed values to confirm
 
