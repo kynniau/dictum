@@ -40,8 +40,8 @@ let PROPOSED_ImportBusy = "That recording was not brought in because the app was
 
 /// New versions on 24/12/2026: the first point now names the app "Kynni Recorder" (the rename). The owner approved the
 /// renamed line at 16:17 AEDT and, told at 21:49 AEDT that it is part of this saved notice, chose to keep it under a
-/// new version. A version names one exact text, so any change to the text shown needs a new version here;
-/// CallImportSelfCheck pins the two together.
+/// new version. A version names one exact text, so any change to the agreement paragraph or the points needs a new
+/// version here; CallImportSelfCheck pins the two together. The heading, the choices and the button are not saved.
 let PROPOSED_ImportScriptVersion = "APPROVED-ios-import-2026-12-24-v4"
 let PROPOSED_ImportScriptVersionKept = "APPROVED-ios-import-kept-2026-12-24-v4"
 /// The keep-on import notice before the rename. Only the app's name differs from the current one, so a recording
@@ -311,8 +311,9 @@ enum CallImportSelfCheck {
         check("on-device: earlier brought-in notices stay test-only",
               PROPOSED_ImportScriptVersionsKeptEarlier.sorted().flatMap { v in
                   [OnDeviceNotice.covers([v], testMode: false), OnDeviceNotice.covers([v], testMode: true)] }, [false, true, false, true])
+        // The label is written out here on purpose: it is what recordings brought in with version 1.0 carry.
         check("on-device: a recording brought in under the keep-on notice before the rename stays covered",
-              PROPOSED_ImportScriptVersionsKeptCovered.map { OnDeviceNotice.covers([$0], testMode: false) }, [true])
+              [false, true].map { OnDeviceNotice.covers(["APPROVED-ios-import-kept-2026-12-09-v3"], testMode: $0) }, [true, true])
         check("notice: the changed wording has new versions",
               [PROPOSED_ScriptVersionsKeptEarlier.contains(PROPOSED_ScriptVersionKept),
                PROPOSED_ImportScriptVersionsKeptEarlier.contains(PROPOSED_ImportScriptVersionKept),
