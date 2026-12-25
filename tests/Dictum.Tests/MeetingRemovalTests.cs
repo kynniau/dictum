@@ -345,6 +345,21 @@ public class MeetingRemovalTests
     });
 
     [Fact]
+    public Task A_meetings_key_that_cannot_be_read_does_not_stop_the_removal_when_the_chosen_folder_is_Dictums_own() => UiSession.Run(() =>
+    {
+        // Fifth lens, 25/12/2026: going back to Dictum's own folder writes its path in settings, and the removal was then refused.
+        using var scratch = new Scratch();
+        File.WriteAllText(scratch.Paths.SettingsFile, SettingsWith(DefaultFolder(scratch.Paths)));
+        var (shell, platform, dialogs) = scratch.Shell();
+        var mine = SaveMeeting(DefaultFolder(scratch.Paths), platform.FakeCredentials);
+        platform.FakeCredentials.ReadFails = new CredentialStoreException("CredRead failed: refused (5).");
+        AnswerYesTwice(dialogs);
+        Assert.True(shell.RemoveEverything());
+        Assert.NotEmpty(dialogs.Asked);
+        Assert.False(Directory.Exists(Path.Combine(DefaultFolder(scratch.Paths), mine.Value)));
+    });
+
+    [Fact]
     public Task A_settings_file_that_cannot_be_read_stops_the_removal() => UiSession.Run(() =>
     {
         // It may name a meetings folder, whose meetings would be locked for good without a word.
@@ -648,6 +663,56 @@ public class MeetingRemovalTests
         Assert.Equal("keep", File.ReadAllText(target));
         Assert.Null(new FileInfo(index).LinkTarget);
         new FileInfo(target).IsReadOnly = false;
+    }
+
+    [Fact]
+    public void A_meeting_folder_swapped_for_a_link_after_the_list_was_made_is_not_followed()
+    {
+        // Fifth lens, 25/12/2026: the files listed inside it were then deleted from the folder the link led to.
+        using var scratch = LinkFree();
+        var folder = DefaultFolder(scratch.Paths);
+        var meeting = Path.Combine(folder, SaveMeeting(folder, new FakeCredentialStore()).Value);
+        var plan = RemovalPlan.Build(scratch.Paths, new AppSettings(), RemovalScope.Everything);
+        var other = Directory.CreateDirectory(Path.Combine(scratch.Root.FullName, "other")).FullName;
+        var target = Path.Combine(other, "meta.json");
+        File.WriteAllText(target, "keep");
+        Directory.Delete(meeting, recursive: true);
+        LinkFolder(meeting, other);
+        var result = plan.Execute();
+        Assert.Equal("keep", File.ReadAllText(target));
+        Assert.Contains(result.Failures, f => f.StartsWith(meeting + ":", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("meetings", true)]
+    [InlineData("meetings/inner", true)]
+    [InlineData("plain/inner", false)]
+    [InlineData("plain/missing", false)]
+    [InlineData("", false)]
+    public void Only_a_link_below_the_root_leads_elsewhere(string below, bool elsewhere)
+    {
+        using var scratch = new Scratch();
+        var real = Directory.CreateDirectory(Path.Combine(scratch.Root.FullName, "real")).FullName;
+        var root = Path.Combine(scratch.Root.FullName, "root");
+        LinkFolder(root, real); // a link at the root itself, or above it, is where Dictum's folder is
+        Directory.CreateDirectory(Path.Combine(real, "plain", "inner"));
+        LinkFolder(Path.Combine(root, "meetings"), Directory.CreateDirectory(Path.Combine(scratch.Root.FullName, "away", "inner")).Parent!.FullName);
+        Assert.Equal(elsewhere, PathRegistry.LeadsElsewhere(Path.Combine(root, below), root));
+        Assert.Equal(elsewhere, PathRegistry.LeadsElsewhere(Path.Combine(root, below) + Path.DirectorySeparatorChar, root));
+    }
+
+    [Fact]
+    public void A_link_below_a_root_on_a_network_share_leads_elsewhere()
+    {
+        // Fifth lens, 25/12/2026: links on a share were not looked for, so everyone's meetings behind one counted as Dictum's own.
+        if (!OperatingSystem.IsWindows()) Assert.Skip("Windows shares only.");
+        using var scratch = new Scratch();
+        var local = scratch.Root.FullName;
+        LinkFolder(Path.Combine(local, "root", "meetings"), Directory.CreateDirectory(Path.Combine(local, "away")).FullName);
+        var root = $@"\\localhost\{local[0]}$\{local[3..]}\root";
+        if (!Directory.Exists(root)) Assert.Skip("This account cannot open the drive's administrative share.");
+        Assert.True(PathRegistry.LeadsElsewhere(Path.Combine(root, "meetings"), root));
+        Assert.False(PathRegistry.LeadsElsewhere(Path.Combine(root, "missing"), root));
     }
 
     [Fact]

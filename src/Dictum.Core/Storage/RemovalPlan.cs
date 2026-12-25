@@ -119,7 +119,7 @@ public sealed class RemovalPlan
             }
         }
         if (scope == RemovalScope.Everything && meetings?.ChosenFolder is { } chosen
-            && !PathRegistry.SamePath(PathRegistry.FinalPath(chosen), PathRegistry.FinalPath(paths.DefaultMeetingsDir)))
+            && !PathRegistry.SameFolder(chosen, paths.DefaultMeetingsDir))
         {
             meetingFolders.Add(AddMeetings(chosen, shared: true, meetings.OwnerKey, Add));
         }
@@ -221,6 +221,10 @@ public sealed class RemovalPlan
         {
             try
             {
+                var meetings = item.Category != DataCategory.Meetings ? null
+                    : MeetingFolders.Where(f => PathRegistry.IsInside(item.Path, f.Path)).MaxBy(f => f.Path.Length);
+                // A meeting's folder swapped for a link since the list was made: what is behind it was never listed. The folder's own turn reports it.
+                if (meetings is not null && PathRegistry.LeadsElsewhere(Path.GetDirectoryName(item.Path)!, meetings.Path)) continue;
                 if (item.IsLink)
                 {
                     // The link itself: RemoveDirectory / DeleteFile on a reparse point never touch what it points to.
@@ -237,8 +241,7 @@ public sealed class RemovalPlan
                 }
                 if (!File.Exists(item.Path))
                 {
-                    if (item.Category == DataCategory.Meetings && MeetingFolders.Where(f => PathRegistry.IsInside(item.Path, f.Path)).MaxBy(f => f.Path.Length) is { } folder
-                        && !Directory.Exists(folder.Path) && !failures.Contains($"{folder.Path}: {FolderGone}")) failures.Add($"{folder.Path}: {FolderGone}");
+                    if (meetings is not null && !Directory.Exists(meetings.Path) && !failures.Contains($"{meetings.Path}: {FolderGone}")) failures.Add($"{meetings.Path}: {FolderGone}");
                     continue;
                 }
                 if (item.Category == DataCategory.Meetings)

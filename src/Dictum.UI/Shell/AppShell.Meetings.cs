@@ -68,7 +68,8 @@ public sealed partial class AppShell
             key = MeetingRemoval.ExistingKey(Platform.Credentials);
             hasKey = key is not null;
         }
-        catch (Dictum.Platform.CredentialStoreException) when (saved.Meetings.Folder is null && !PathRegistry.LeadsElsewhere(Paths.DefaultMeetingsDir, Paths.LocalDir))
+        catch (Dictum.Platform.CredentialStoreException) when ((saved.Meetings.Folder is not { } chosen || PathRegistry.SameFolder(chosen, Paths.DefaultMeetingsDir))
+            && !PathRegistry.LeadsElsewhere(Paths.DefaultMeetingsDir, Paths.LocalDir))
         {
             // Every meeting in Dictum's own folder goes whatever the key, unless a link leads that folder elsewhere: then the key says which are the user's.
             hasKey = true; // a meeting left anywhere else is locked, and the warning says so

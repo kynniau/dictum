@@ -150,9 +150,19 @@ public static class PathRegistry
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
-    /// <summary>True when <paramref name="path"/>, a folder inside Dictum's own <paramref name="root"/>, is really somewhere else through a link below the root.</summary>
-    internal static bool LeadsElsewhere(string path, string root) =>
-        !SamePath(FinalPath(path), Path.Combine(FinalPath(root), Path.GetRelativePath(root, path)));
+    /// <summary>
+    /// True when <paramref name="path"/>, a folder inside <paramref name="root"/>, is really somewhere else through a link below the root.
+    /// Each folder between them is looked at itself, not through <see cref="FinalPath"/>, which follows no link on a network share.
+    /// </summary>
+    internal static bool LeadsElsewhere(string path, string root)
+    {
+        for (var at = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); IsInside(at, root); at = Path.GetDirectoryName(at)!)
+            if (new DirectoryInfo(at).LinkTarget is not null) return true;
+        return false;
+    }
+
+    /// <summary>True when both name the same folder, whatever links lead to it.</summary>
+    internal static bool SameFolder(string a, string b) => SamePath(FinalPath(a), FinalPath(b));
 
     public static bool SamePath(string a, string b) =>
         string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
