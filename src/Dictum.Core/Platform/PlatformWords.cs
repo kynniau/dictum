@@ -27,8 +27,8 @@ public sealed record PlatformWords(string ThisDevice, string OsName, string Clip
         ThisDevice: "this PC",
         OsName: "Windows",
         ClipboardHistoryCaption: "Windows clipboard history (Win+V) and cloud clipboard sync.",
-        // APPROVED 22/10/2026 (proposed 21/10/2026, Help): do not reword.
-        RemoveAnswer: "It deletes its models, recordings, logs, settings, dictionary, corrections, snippets and saved keys, its Start menu shortcut and its start-with-Windows entry, then closes. " +
+        // APPROVED 22/10/2026 (proposed 21/10/2026, Help); the saved meetings words APPROVED by the owner 25/12/2026 14:21 AEDT: do not reword.
+        RemoveAnswer: "It deletes its models, recordings, saved meetings (in a folder you chose, only those it can open), logs, settings, dictionary, corrections, snippets and saved keys, its Start menu shortcut and its start-with-Windows entry, then closes. " +
             "If you got Dictum from the Microsoft Store, Windows Settings then opens so you can uninstall the app itself; otherwise Dictum removes the program too, unless its first warning says it cannot.",
         ShowsRemoteDesktopNote: true,
         // APPROVED by the owner 04/11/2026 17:14 AEDT (the waiting line; Windows only): do not reword.

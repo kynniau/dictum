@@ -93,19 +93,41 @@ internal sealed record MeetingsHost(
             ?? throw new InvalidOperationException(Speakers.SpeakerText.APPROVED_ModelsMissing);
         return await separator.SeparateAsync(id, threshold, progress, cancellation);
     }
+    private const string DriveWarningVariable = "DICTUM_MEETINGS_DRIVE_WARNING";
+    private const string ImportsVariable = "DICTUM_MEETINGS_IMPORTS";
+    private static string ThisComputer() =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName)));
+
+    /// <summary>
+    /// "Remove Dictum completely" (SPEC §17): deletes every entry Meetings keeps in the credential store, trying each, and then throws
+    /// the first refusal. They are not API keys, so <see cref="SecretVault.RemoveAll"/> never sees them. Without the key, a meeting
+    /// left in any folder can never be opened again.
+    /// </summary>
+    // simplification: a drive-warning entry stored under the computer's earlier name stays (it holds only "dismissed"); retire when
+    // the store can list entries other than API keys.
+    public static void RemoveCredentials(ICredentialStore credentials)
+    {
+        if (!credentials.Available) return;
+        CredentialStoreException? refused = null;
+        foreach (var (variable, id) in new[] { (MeetingKeyring.Variable, MeetingKeyring.Owner), (ImportsVariable, MeetingKeyring.Owner), (DriveWarningVariable, ThisComputer()) })
+        {
+            try { credentials.Delete(variable, id); }
+            catch (CredentialStoreException ex) { refused ??= ex; }
+        }
+        if (refused is not null) throw refused;
+    }
     public static MeetingsHost Create(AppPaths paths, Func<MeetingsSettings> settings, ICredentialStore credentials,
         IMeetingTranscriberFactory factory, Func<IAudioCapture> capture,
         Func<SummaryEngine, CancellationToken, Task<ILlmClient>> summaryClient, Action<string> copy,
         IAudioDecoder decoder)
     {
         var snapshot = settings();
-        var root = snapshot.Folder ?? Path.Combine(paths.LocalDir, "meetings");
+        var root = snapshot.Folder ?? paths.DefaultMeetingsDir;
         var store = new CurrentSettingsStore(root, settings, new MeetingKeyring(credentials));
         var transcriber = factory.Create(store);
         var importer = new MeetingImporter(store, transcriber, decoder,
             saveConfirmation: (id, agreement) => store.WriteConfirmation(id, agreement.Confirmation!));
-        var computer = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Environment.MachineName)));
-        const string dismissal = "DICTUM_MEETINGS_DRIVE_WARNING";
+        var computer = ThisComputer();
         return new(paths, settings, store,
             (path, agreement, cancellation) => importer.ImportAsync(path, MeetingSource.ImportedFile, agreement, cancellationToken: cancellation),
             transcriber, capture, summaryClient, copy,
@@ -116,12 +138,12 @@ internal sealed record MeetingsHost(
                 AtomicFile.Write(Path.Combine(root, id.Value, "meta.json"),
                     stream => JsonSerializer.Serialize(stream, meta));
             }, DriveEncryptionCheck.Status,
-            () => credentials.Read(dismissal, computer) == "dismissed",
-            () => credentials.Write(dismissal, computer, "dismissed"))
+            () => credentials.Read(DriveWarningVariable, computer) == "dismissed",
+            () => credentials.Write(DriveWarningVariable, computer, "dismissed"))
         {
             ImportExtensions = decoder.Extensions,
-            ImportsEnabled = () => credentials.Read("DICTUM_MEETINGS_IMPORTS", "owner") == "approved-2026-11-05",
-            EnableImports = () => credentials.Write("DICTUM_MEETINGS_IMPORTS", "owner", "approved-2026-11-05"),
+            ImportsEnabled = () => credentials.Read(ImportsVariable, MeetingKeyring.Owner) == "approved-2026-11-05",
+            EnableImports = () => credentials.Write(ImportsVariable, MeetingKeyring.Owner, "approved-2026-11-05"),
             SaveConfirmation = store.WriteConfirmation,
             ReadConfirmations = store.ReadConfirmations,
         };
@@ -158,7 +180,7 @@ internal sealed record MeetingsHost(
             byte[]? content = null;
             try
             {
-                var wrap = Current().Read(id).Wraps.Single(w => w.RecipientId == "owner");
+                var wrap = Current().Read(id).Wraps.Single(w => w.RecipientId == MeetingKeyring.Owner);
                 content = MeetingCrypto.Unwrap(wrap, owner);
                 return action(content);
             }

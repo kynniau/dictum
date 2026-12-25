@@ -291,7 +291,7 @@ Dictate: see "Moving from Dictate".
    code-signed yet**, so Windows SmartScreen may say "Windows protected your PC": choose **More info**, then **Run
    anyway**, but only for a file you downloaded from the release page, and check it against the release's
    `SHA256SUMS.txt` first (`Get-FileHash .\Dictum-Setup-<version>.exe`). Uninstalling asks whether to delete your
-   models, settings and recordings too; a silent uninstall (`unins000.exe /VERYSILENT`) keeps them.
+   saved meetings, models, settings and recordings too; a silent uninstall (`unins000.exe /VERYSILENT`) keeps them.
 3. **Portable zip: `Dictum-<version>-win-x64.zip`** from the same releases. Unzip it anywhere and run `Dictum.exe`,
    or install it per user with `scripts\install.ps1` (see "Deploying to staff machines and Azure VMs"). The build is
    self-contained: no .NET install is needed.
@@ -1208,11 +1208,13 @@ Every deletion says how much it frees and asks once; sizes are read from the dis
   corrections" is ticked). None of them touches `.env` or the program folder. A model folder you chose outside your
   user folder, which other users may share, is left alone by **Delete all app data**, and its question says so. Dictum
   keeps no dictation history, so there is nothing else to clear.
-- **Remove Dictum completely** deletes every model, recording, log, settings.json, `consent.json`, dictionary,
+- **Remove Dictum completely** deletes every model, recording, saved meeting, log, settings.json, `consent.json`, dictionary,
   corrections, the `.env` files, whatever the migration left in Dictate's old folders (see "Moving from Dictate"; a
   Store copy never touches those), the Start menu shortcut, the launch-at-login entry and the program's own files,
   then quits. The first warning lists every file with its size and the total, the program's files included; the
-  second needs **DELETE** typed and says there is no undo. Junctions and symbolic links inside the folders it empties
+  second needs **DELETE** typed and says there is no undo. In a meetings folder you chose yourself, only the meetings this copy of
+  Dictum can open are deleted, with the `index.json` list of titles it keeps there; anything else there stays, and the first
+  warning counts any meetings among it that Dictum cannot confirm are yours. The key for meetings goes last, so a meeting left in any folder can never be opened again. **Delete all app data** leaves meetings alone. Junctions and symbolic links inside the folders it empties
   are removed as links: what they point to is never listed or deleted. The program's files go last, in a step that
   waits for Dictum to exit (a running program cannot delete itself); it is Windows PowerShell, started by its full path
   (`%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`, never by name), and without it the program's files
@@ -1228,7 +1230,8 @@ Every deletion says how much it frees and asks once; sizes are read from the dis
   place and the first warning says so; a drive root or a build folder inside a source checkout is never touched. The
   folder path reaches that step as data (an environment variable the step checks), never as script text, so no folder
   name can change what it runs.
-  Afterwards, of what Dictum wrote, only the per-user temp folder (which Windows clears itself) may hold traces; in
+  Afterwards, of what Dictum wrote, only the per-user temp folder (which Windows clears itself) and meetings the first
+  warning said would stay may hold traces; in
   the program folder, files the setup or `manifest.txt` did not ship stay, and in a portable copy so does a shipped
   file that has changed since. What Windows or a GPU driver keeps about programs that have run is theirs, not
   Dictum's, and is not removed: for example the drivers' shader caches (Intel's under
@@ -1443,7 +1446,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Source .\Dictum-1.0.0-win-
 It installs to `%LOCALAPPDATA%\Programs\Dictum`, creates a Start Menu shortcut, replaces an older copy (stopping
 it first) and prints what it did. An upgrade leaves a `.env` placed beside `Dictum.exe` where it is, `-Force`
 included; it is never copied anywhere else, so an interrupted install cannot leave a key in `%TEMP%`.
-`scripts\uninstall.ps1` removes the program files, shortcut and Run value; models, logs, settings and both `.env`
+`scripts\uninstall.ps1` removes the program files, shortcut and Run value; saved meetings, models, logs, settings and both `.env`
 locations are user data: `-KeepData` keeps them, `-RemoveData` deletes them, and with neither it asks in an
 interactive console and keeps them in a non-interactive session (`powershell -NonInteractive`, Intune, remoting).
 

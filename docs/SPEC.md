@@ -1020,6 +1020,14 @@ Users must be able to remove what the app has put on disk, from inside the app.
   lists any it could not remove beside the other failures. Uninstalling without that
   step leaves those entries in Credential Manager (Keychain on a Mac) until the user removes them; the Help line saying so, and
   "Remove all keys" in Settings > Privacy, are the UI lane's.
+- **Saved meetings (amendment, 25/12/2026, owner decision).** "Remove Dictum completely" also deletes saved meetings, the
+  summary types the user made, and the entries Meetings keeps in the credential store (its key, the imports choice, the drive
+  warning). In Dictum's own data folder every meeting goes. In a chosen meetings folder, which others may share, only a meeting
+  this account's key opens goes (`MeetingRemoval`); the rest is counted in the first warning, ahead of the list of files, and left;
+  one that cannot be read at the time, or a folder that is not connected, is said separately. Metadata and the index are
+  zero-filled first, as deleting one meeting does. Meetings go first, settings after them and the key last, so a removal stopped half
+  way can be finished by a second one. It refuses while a meeting is recorded or imported. "Delete all app data" does
+  not name meetings and leaves them (`DataCategory.Meetings`).
 
 ## 18. Packaging and distribution (decided 15/10/2026)
 

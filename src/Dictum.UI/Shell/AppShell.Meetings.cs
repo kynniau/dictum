@@ -7,6 +7,8 @@ using Dictum.Meetings.Speakers;
 using Dictum.Meetings.Store;
 using Dictum.Meetings.Summaries;
 using Dictum.Settings;
+using Dictum.Storage;
+using Dictum.Transcribe;
 using Dictum.UI.Views.Meetings;
 
 namespace Dictum.UI.Shell;
@@ -45,6 +47,79 @@ public sealed partial class AppShell
         window.ShutdownReady -= ResumeMeetingsExit;
         window.ShutdownReady += ResumeMeetingsExit;
         return window.Shutdown();
+    }
+
+    /// <summary>
+    /// The full removal's list, and whether there is a meetings key to delete with it; null, having said why, when settings.json or the
+    /// key cannot be read: the meetings those point to would be locked for good without being listed.
+    /// </summary>
+    private (RemovalPlan Plan, bool HasMeetingsKey)? PlanFullRemoval()
+    {
+        var saved = SettingsLoader.LoadFile(Paths.SettingsFile);
+        if (!saved.Usable)
+        {
+            Dialogs.Tell("Remove Dictum completely", MeetingsText.APPROVED_RemovalSettingsUnreadable);
+            return null;
+        }
+        byte[]? key = null;
+        var hasKey = false;
+        try
+        {
+            key = MeetingRemoval.ExistingKey(Platform.Credentials);
+            hasKey = key is not null;
+        }
+        catch (Dictum.Platform.CredentialStoreException) when (saved.Meetings.Folder is null && !PathRegistry.LeadsElsewhere(Paths.DefaultMeetingsDir, Paths.LocalDir))
+        {
+            // Every meeting in Dictum's own folder goes whatever the key, unless a link leads that folder elsewhere: then the key says which are the user's.
+            hasKey = true; // a meeting left anywhere else is locked, and the warning says so
+        }
+        catch (Dictum.Platform.CredentialStoreException)
+        {
+            Dialogs.Tell("Remove Dictum completely", MeetingsText.APPROVED_RemovalKeyUnreadable);
+            return null;
+        }
+        // Packaged, the migration only copied: Dictate's folders are the user's, not this package's, and are never listed or deleted.
+        var plan = RemovalPlan.Build(Paths, _settings, RemovalScope.Everything, Platform.Removal.PlatformLocations(),
+            Platform.Package.IsPackaged ? null : Platform.LegacyFolders(), new(saved.Meetings.Folder, key));
+        System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+        return (plan, hasKey);
+    }
+
+    /// <summary>
+    /// The last check before the full removal deletes: closes Meetings, so nothing more can be saved, and returns false, having said why,
+    /// when a meeting is still under way or its files are no longer the ones the warning listed.
+    /// </summary>
+    private bool MeetingsStillAsListed(RemovalPlan shown)
+    {
+        if (MeetingInProgress() || !TryShutdownMeetings()) return false;
+        if (PlanFullRemoval() is not { } now) return false;
+        static HashSet<string> Files(RemovalPlan plan) => [.. plan.Items.Where(i => i.Category == DataCategory.Meetings).Select(i => i.Path)];
+        if (Files(now.Plan).SetEquals(Files(shown))) return true;
+        Dialogs.Tell("Remove Dictum completely", MeetingsText.APPROVED_RemovalChanged);
+        return false;
+    }
+
+    /// <summary>What "Remove Dictum completely" says about saved meetings, before the long list of files, which would push it out of sight; empty when there is nothing to say.</summary>
+    private static string MeetingsRemovalNote(IReadOnlyList<MeetingFolder> folders, bool hasKey)
+    {
+        var lines = new List<string>();
+        foreach (var folder in folders)
+        {
+            if (folder.Meetings > 0) lines.Add(MeetingsText.APPROVED_RemovalIncludes(folder.Meetings, folder.Path, ModelCatalog.FormatSize(folder.Bytes)));
+            if (folder.LeftAlone > 0) lines.Add(MeetingsText.APPROVED_RemovalLeaves(folder.LeftAlone, folder.Path));
+            if (folder.Unreadable > 0) lines.Add(MeetingsText.APPROVED_RemovalUnreadable(folder.Unreadable, folder.Path));
+            if (folder.Unreachable) lines.Add(MeetingsText.APPROVED_RemovalUnreachable(folder.Path));
+        }
+        if (hasKey) lines.Add(MeetingsText.APPROVED_RemovalKey);
+        return string.Concat(lines.Select(l => l + "\n\n"));
+    }
+
+    /// <summary>Says so and returns true while a meeting is recorded or imported: its files are open, and stopping it saves one the removal never listed.</summary>
+    private bool MeetingInProgress()
+    {
+        if (_meetingsWindow is not { Busy: true }) return false;
+        Dialogs.Tell("Remove Dictum completely", MeetingsText.APPROVED_RemovalBusy);
+        return true;
     }
 
     private void ResumeMeetingsExit() => Dispatcher.UIThread.Post(Quit);

@@ -176,6 +176,20 @@ internal static class MeetingsText
     public const string PROPOSED_Folder = "Meetings folder";
     public const string PROPOSED_FolderNote = "Close and reopen Meetings to use a changed folder. Existing meetings stay where they were saved.";
     public const string PROPOSED_Change = "Change";
+    // APPROVED by the owner 25/12/2026 14:21 AEDT: do not reword. What "Remove Dictum completely" says about meetings.
+    public const string APPROVED_RemovalBusy = "Dictum is working on a meeting. Stop the recording or wait for it to finish, then choose Remove Dictum completely again.";
+    public const string APPROVED_RemovalKey = "Dictum's key for your meetings is deleted too. Any of your meetings that are not deleted here, in any folder, can never be opened again.";
+    public const string APPROVED_RemovalKeyUnreadable = "Dictum cannot read its key for your meetings just now, so it cannot tell which meetings are yours, and nothing was deleted. Try again in a moment.";
+    public const string APPROVED_RemovalSettingsUnreadable = "Dictum cannot read settings.json, so it cannot tell where your meetings are saved, and nothing was deleted. Correct that file, then try again. If you delete it instead, Dictum will not know about a meetings folder you chose. Removing Dictum then leaves those meetings there, and they can never be opened again.";
+    public const string APPROVED_RemovalChanged = "Your meetings or summary types changed, or their folder was disconnected, while you were deciding, so nothing was deleted. Choose Remove Dictum completely again to see the new list.";
+    public static string APPROVED_RemovalIncludes(int count, string folder, string size) => $"This deletes {Meetings(count)} in {folder} ({size}), with their audio, video, transcripts and summaries.";
+    public static string APPROVED_RemovalLeaves(int count, string folder) =>
+        $"{(count == 1 ? "1 other item" : $"{count} other items")} in {folder} will be left there: Dictum cannot confirm {(count == 1 ? "it is your meeting" : "they are your meetings")}.";
+    public static string APPROVED_RemovalUnreadable(int count, string folder) =>
+        $"{(count == 1 ? "1 meeting" : $"{count} meetings")} in {folder} cannot be read just now, so {(count == 1 ? "it" : "they")} will be left there. If {(count == 1 ? "it is" : "they are")} yours, choose Cancel, make sure that folder has finished syncing, then try again.";
+    public static string APPROVED_RemovalUnreachable(string folder) => $"The meetings folder {folder} cannot be opened now, so nothing in it is deleted. To delete the meetings in it too, choose Cancel and connect that folder first.";
+    public static string APPROVED_RemovalEntries(string store) => $"the meetings entries stored in {store}";
+    private static string Meetings(int count) => count == 1 ? "1 saved meeting" : $"{count} saved meetings";
     public const string PROPOSED_Retention = "Keep audio";
     public const string PROPOSED_Forever = "Until I delete it";
     public const string PROPOSED_Days30 = "30 days";

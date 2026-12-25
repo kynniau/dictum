@@ -3,7 +3,7 @@
   Removes a per-user Dictum install: program files, Start Menu shortcut and the HKCU Run value.
 
 .DESCRIPTION
-  User data is models, logs and calibration recordings (%LOCALAPPDATA%\Dictum), settings, .env, dictionary.txt,
+  User data is saved meetings, models, logs and calibration recordings (%LOCALAPPDATA%\Dictum), settings, .env, dictionary.txt,
   corrections.txt and any profanity.txt override (%APPDATA%\Dictum), and a .env placed
   beside Dictum.exe (a documented secrets location):
     -KeepData    keep all of it (the exe-folder .env stays in %LOCALAPPDATA%\Programs\Dictum)
@@ -38,7 +38,7 @@ if (-not $KeepData -and -not $RemoveData -and ($dataDirs -or $hasExeEnv)) {
     $interactive = [Environment]::UserInteractive -and $Host.Name -eq "ConsoleHost" -and -not $PSSenderInfo
     if ($interactive) {
         try {
-            $answer = Read-Host "Also delete models, logs, settings, secrets, your dictionary and corrections, and calibration recordings in $($what -join ', ')? [y/N]"
+            $answer = Read-Host "Also delete saved meetings, models, logs, settings, secrets, your dictionary and corrections, and calibration recordings in $($what -join ', ')? [y/N]"
         } catch {
             # powershell -NonInteractive still looks interactive above, but Read-Host throws there.
             Say "cannot ask in this session: keeping user data (re-run with -RemoveData to delete it)"

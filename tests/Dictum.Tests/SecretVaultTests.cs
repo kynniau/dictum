@@ -32,15 +32,22 @@ internal sealed class FakeCredentialStore : ICredentialStore
         return _entries.TryAdd((variable, id), value);
     }
 
-    public string? Read(string variable, string id) => _entries.TryGetValue((variable, id), out var v) ? v : null;
+    /// <summary>Every Read throws this, as the system refusing; null: none does.</summary>
+    public CredentialStoreException? ReadFails { get; set; }
+
+    public string? Read(string variable, string id) => ReadFails is { } fails ? throw fails : _entries.TryGetValue((variable, id), out var v) ? v : null;
 
     /// <summary>The Nth delete call (1-based) throws, as the system refusing with error 5; null: none does.</summary>
     public int? FailDeleteNumber { get; set; }
 
     private int _deletes;
 
+    /// <summary>Runs before each delete: what is still on disk when an entry goes (MeetingRemovalTests).</summary>
+    public Action? OnDelete { get; set; }
+
     public bool Delete(string variable, string id)
     {
+        OnDelete?.Invoke();
         if (++_deletes == FailDeleteNumber) throw new CredentialStoreException("CredDelete failed: Access is denied. (5).", 5);
         return _entries.Remove((variable, id));
     }
@@ -48,7 +55,9 @@ internal sealed class FakeCredentialStore : ICredentialStore
     /// <summary>Every List call throws this, as a store that cannot be enumerated (ApiKeysUiTests); null: none does.</summary>
     public CredentialStoreException? ListFails { get; set; }
 
-    public IReadOnlyList<(string Variable, string Id)> List() => ListFails is { } fails ? throw fails : [.. _entries.Keys];
+    /// <summary>API keys only, as the real stores: the entries Meetings keeps are never listed.</summary>
+    public IReadOnlyList<(string Variable, string Id)> List() => ListFails is { } fails ? throw fails
+        : [.. _entries.Keys.Where(k => SecretStore.KeyNames.Contains(k.Variable) && StoredKeyId.IsValid(k.Id))];
 }
 
 /// <summary>

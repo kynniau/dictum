@@ -18,7 +18,7 @@ public static class SummaryTemplates
     {
         var result = Builtins.Select(entry => LoadOne(entry.Id, entry.Name, configDirectory)).ToList();
         if (configDirectory is null) return result;
-        var directory = Path.Combine(configDirectory, "meetings", "summary-types");
+        var directory = CustomFolder(configDirectory);
         if (!Directory.Exists(directory)) return result;
         foreach (var file in Directory.EnumerateFiles(directory, "*.md").Order(StringComparer.Ordinal))
         {
@@ -40,10 +40,26 @@ public static class SummaryTemplates
     public static bool ValidId(string id) => id.Length is > 0 and <= 100 &&
         id.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
 
+    /// <summary>The folder of the summary types the user made, and the names in it that are Dictum's (<see cref="IsCustomFile"/>).</summary>
+    internal static string CustomFolder(string configDirectory) => Path.Combine(configDirectory, "meetings", "summary-types");
+    internal const string CustomPattern = "summary types";
+
+    /// <summary>The folder of the user's own versions of the built-in types (read, never written), and the names in it that <see cref="Load"/> reads.</summary>
+    internal static string OverridesFolder(string configDirectory) => Path.Combine(configDirectory, "meeting-templates");
+    internal const string OverridesPattern = "built-in summary types";
+    internal static bool IsOverrideFile(string name) => Builtins.Any(b => name == b.Id + ".md");
+
+    /// <summary>True for a type <see cref="Save"/> wrote, or the half-written copy a crash left of one (id.md.guid.tmp).</summary>
+    internal static bool IsCustomFile(string name)
+    {
+        var at = name.IndexOf(".md", StringComparison.Ordinal);
+        return at > 0 && ValidId(name[..at]) && (name.Length == at + 3 || name[at + 3] == '.' && name.EndsWith(".tmp", StringComparison.Ordinal));
+    }
+
     private static string CustomPath(string configDirectory, string id)
     {
         if (!ValidId(id) || Builtins.Any(b => b.Id == id)) throw new ArgumentException("Invalid custom type id.");
-        var directory = Path.Combine(Path.GetFullPath(configDirectory), "meetings", "summary-types");
+        var directory = CustomFolder(Path.GetFullPath(configDirectory));
         var path = Path.Combine(directory, id + ".md");
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!RealPath(path).StartsWith(Path.GetFullPath(configDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, comparison) ||
@@ -92,7 +108,7 @@ public static class SummaryTemplates
             try
             {
                 var config = RealPath(configDirectory);
-                var directory = Path.Combine(config, "meeting-templates");
+                var directory = OverridesFolder(config);
                 var path = RealPath(Path.Combine(directory, id + ".md"));
                 var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
                 if (path.StartsWith(directory + Path.DirectorySeparatorChar, comparison) && File.Exists(path))

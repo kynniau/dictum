@@ -17,6 +17,7 @@ public sealed class MeetingsLockedException : Exception
 public sealed class MeetingKeyring(ICredentialStore credentials) : IMeetingKeyring
 {
     public const string Variable = "DICTUM_MEETINGS_KEY";
+    internal const string Owner = "owner";
     // All keyrings in this process serialize first use, including those sharing a credential store. The Gate is per process
     // only: two Dictum processes of one user (the app in two Windows sessions, or any second process that opens Meetings) can both read no key
     // and both mint one. The key is therefore stored with TryCreate (add-only), never Write (create-or-replace): the process
@@ -30,14 +31,14 @@ public sealed class MeetingKeyring(ICredentialStore credentials) : IMeetingKeyri
             try
             {
                 if (!credentials.Available) throw new MeetingsLockedException();
-                if (credentials.Read(Variable, "owner") is { } encoded) return Existing(encoded);
+                if (credentials.Read(Variable, Owner) is { } encoded) return Existing(encoded);
                 var key = RandomNumberGenerator.GetBytes(32);
                 bool created;
-                try { created = credentials.TryCreate(Variable, "owner", Convert.ToBase64String(key)); }
+                try { created = credentials.TryCreate(Variable, Owner, Convert.ToBase64String(key)); }
                 catch { CryptographicOperations.ZeroMemory(key); throw; }
                 if (created) return key;
                 CryptographicOperations.ZeroMemory(key); // another process stored its key first: use that one
-                return credentials.Read(Variable, "owner") is { } winner ? Existing(winner) : throw new MeetingsLockedException();
+                return credentials.Read(Variable, Owner) is { } winner ? Existing(winner) : throw new MeetingsLockedException();
             }
             catch (Exception e) when (e is not MeetingsLockedException)
             {

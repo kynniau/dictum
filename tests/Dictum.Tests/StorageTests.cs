@@ -36,6 +36,11 @@ public class StorageTests
         File.Copy(Path.Combine(AppContext.BaseDirectory, "calibration-sentences.txt"), paths.CalibrationScriptFile, overwrite: true);
         var recordings = CalibrationRecordings.For(paths);
         recordings.Save(1, new CapturedAudio(new float[16000], 0.3f));
+        using (var meeting = new Dictum.Tests.MeetingFixture()) // only its invented meeting
+            meeting.Populate(new Dictum.Meetings.Store.FileMeetingStore(paths, new(), meeting.Keyring, engine => engine));
+        // Written directly: SummaryTemplates.Save refuses the link a Mac's temporary folder is behind; MeetingRemovalTests calls it.
+        var types = Directory.CreateDirectory(Dictum.Meetings.Summaries.SummaryTemplates.CustomFolder(paths.ConfigDir)).FullName;
+        File.WriteAllText(Path.Combine(types, "my-type.md"), "---\nname: My type\ninstructions: |\n  Short.\n---\n# Notes");
         using (var log = new FileLog(paths.LogsDir, new SecretRedactor(), LogLevel.Info)) log.Info("hello");
     }
 
@@ -43,7 +48,8 @@ public class StorageTests
         roots.Where(Directory.Exists).SelectMany(r => Directory.EnumerateFiles(r, "*", SearchOption.AllDirectories));
 
     private static bool Covered(string file, IEnumerable<OwnedLocation> locations) => locations.Any(l =>
-        l.Pattern is null ? !l.IsFolder && PathRegistry.SamePath(l.Path, file)
+        l.Category == DataCategory.Meetings && l.Pattern is not null ? PathRegistry.IsInside(file, l.Path)
+        : l.Pattern is null ? !l.IsFolder && PathRegistry.SamePath(l.Path, file)
         : PathRegistry.SamePath(Path.GetDirectoryName(file)!, l.Path)
           && (l.Pattern == ModelFiles.Pattern ? ModelFiles.IsModelFile(Path.GetFileName(file)) : System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(l.Pattern, Path.GetFileName(file))));
 

@@ -18,7 +18,7 @@ public sealed partial class FileMeetingStore : IMeetingStore
     public string Root { get; }
 
     public FileMeetingStore(AppPaths paths, MeetingsSettings settings, IMeetingKeyring keyring, Func<string, string> captionFor)
-        : this(settings.Folder ?? Path.Combine(paths.LocalDir, "meetings"), settings, keyring, captionFor) { }
+        : this(settings.Folder ?? paths.DefaultMeetingsDir, settings, keyring, captionFor) { }
 
     public FileMeetingStore(string root, MeetingsSettings settings, IMeetingKeyring keyring, Func<string, string> captionFor)
     {
@@ -53,7 +53,7 @@ public sealed partial class FileMeetingStore : IMeetingStore
         try
         {
             var wraps = Read(id).Wraps;
-            if (wraps.Count != 1 || wraps[0].RecipientId != "owner") throw new CryptographicException("Invalid owner wrap.");
+            if (wraps.Count != 1 || wraps[0].RecipientId != MeetingKeyring.Owner) throw new CryptographicException("Invalid owner wrap.");
             key = MeetingCrypto.Unwrap(wraps[0], owner);
             return action(key);
         }
@@ -70,7 +70,7 @@ public sealed partial class FileMeetingStore : IMeetingStore
             {
                 var folder = Folder(meta.Id);
                 if (Directory.Exists(folder)) throw new IOException("Meeting already exists.");
-                var wrap = MeetingCrypto.Wrap(content, owner, "owner");
+                var wrap = MeetingCrypto.Wrap(content, owner, MeetingKeyring.Owner);
                 Directory.CreateDirectory(folder);
                 JsonWrite(FileAt(meta.Id, "meta.json"), meta with { Wraps = [wrap] });
                 EncryptedWrite(meta.Id, FileAt(meta.Id, "transcript.json.enc"), new TranscriptSnapshot([], []), content);

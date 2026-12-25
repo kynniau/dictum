@@ -67,7 +67,7 @@ internal sealed class MeetingsPage : SettingsPage
     {
         var settings = _host.Settings();
         Ui.SetQuietly(_enabled, settings.Enabled);
-        _folder.Text = settings.Folder ?? Path.Combine(_host.Paths.LocalDir, "meetings");
+        _folder.Text = settings.Folder ?? _host.Paths.DefaultMeetingsDir;
         _retention.SelectedIndex = (int)settings.KeepAudio;
         _engine.SelectedIndex = (int)settings.SummaryEngine;
         _types = SummaryTemplates.Load(_host.Paths.ConfigDir);

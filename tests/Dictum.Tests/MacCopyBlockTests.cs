@@ -124,9 +124,9 @@ public sealed class MacCopyBlockTests
     [Fact]
     public void Row02_remove_everything_names_the_login_item_on_a_mac()
     {
-        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, the Start menu shortcut and the launch-at-login entry, then the program itself. " +
+        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, your saved meetings (in a folder you chose, only those it can open), the Start menu shortcut and the launch-at-login entry, then the program itself. " +
                      "Two warnings come first; the second needs DELETE typed.", StoragePage.RemoveEverythingText(Dictum.Windows.Shell.RemovalSteps.StartupItems));
-        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, the login item, then the program itself. " +
+        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, your saved meetings (in a folder you chose, only those it can open), the login item, then the program itself. " +
                      "Two warnings come first; the second needs DELETE typed.", StoragePage.RemoveEverythingText(Dictum.Mac.Shell.RemovalSteps.StartupItems));
     }
 
@@ -272,7 +272,7 @@ public sealed class MacCopyBlockTests
     });
 
     private const string WindowsRemoveAnswer =
-        "It deletes its models, recordings, logs, settings, dictionary, corrections, snippets and saved keys, its Start menu shortcut and its start-with-Windows entry, then closes. " +
+        "It deletes its models, recordings, saved meetings (in a folder you chose, only those it can open), logs, settings, dictionary, corrections, snippets and saved keys, its Start menu shortcut and its start-with-Windows entry, then closes. " +
         "If you got Dictum from the Microsoft Store, Windows Settings then opens so you can uninstall the app itself; otherwise Dictum removes the program too, unless its first warning says it cannot.";
 
     private const string MacRemoveAnswer =

@@ -154,7 +154,7 @@ public class KeysDocsTests
         var updates = html.IndexOf("<h2 id=\"updates\">", StringComparison.Ordinal);
         Assert.True(network > 0 && network < entry && entry < updates, "the row 46 entry sits inside section 4");
 
-        Assert.Contains("That deletes everything Dictum has stored: models, recordings, logs, settings, consent records, dictionary, corrections, snippets, <code>.env</code> and the API keys you added in Dictum. It also deletes", html, StringComparison.Ordinal);
+        Assert.Contains("That deletes everything Dictum has stored: models, recordings, saved meetings, logs, settings, consent records, dictionary, corrections, snippets, <code>.env</code> and the API keys you added in Dictum. In a meetings folder you chose,", html, StringComparison.Ordinal);
         Assert.Contains("or either to a server you choose. If you press Check this key beside a key you added, it sends that key, and nothing you dictated or wrote, to the same address your dictations go to.</li>", html, StringComparison.Ordinal);
         Assert.Contains("Last updated <time datetime=\"2026-12-09\">09/12/2026</time>", html, StringComparison.Ordinal);
 

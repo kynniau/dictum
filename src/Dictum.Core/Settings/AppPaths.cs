@@ -63,6 +63,9 @@ public sealed record AppPaths(string ConfigDir, string LocalDir, string ExeDir)
     /// <summary>The user's calibration recordings, kept so the test can be re-run when a model is added.</summary>
     public string CalibrationDir => Path.Combine(LocalDir, "calibration");
 
+    /// <summary>Where meetings are saved unless another folder is chosen in Settings > Meetings (meetings.folder).</summary>
+    public string DefaultMeetingsDir => Path.Combine(LocalDir, "meetings");
+
     /// <summary>
     /// The models that come with Dictum (Decision 16, 17/10/2026: base.en ships in every package), beside Dictum.exe and, when
     /// installed from the Store, inside the package. Read-only: Dictum never downloads into, writes or deletes anything here.

@@ -519,7 +519,7 @@ public sealed class ModelFolderTests : IDisposable
         Assert.False(useDefault.IsEnabled); // nothing is chosen yet, as on Models
         Assert.True(change.Focusable && change.IsTabStop); // reached with Tab
         // First beta finding (23/10/2026): "Remove everything" names the platform's own startup items, not the Start menu.
-        Assert.Contains("keys, the fake shortcut and the fake launch-at-login entry, then the program itself.", Texts(window));
+        Assert.Contains("keys, your saved meetings (in a folder you chose, only those it can open), the fake shortcut and the fake launch-at-login entry, then the program itself.", Texts(window));
         Assert.DoesNotContain("Start menu", Texts(window));
 
         dialogs.Folder = chosen;

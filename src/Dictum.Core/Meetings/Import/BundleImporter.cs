@@ -100,7 +100,7 @@ internal sealed class BundleImporter(FileMeetingStore store, IMeetingTranscriber
             if (!manifest.Files.Any(f => f.Name == "transcript.json.enc"))
                 Write(staged, meta.Id, "transcript.json.enc", new { Segments = Array.Empty<Segment>(), IncludedBatches = Array.Empty<string>() }, content);
             File.Delete(Path.Combine(staged, "meta.json.enc"));
-            store.PublishBundle(staged, meta with { Wraps = [MeetingCrypto.Wrap(content, owner, "owner")] });
+            store.PublishBundle(staged, meta with { Wraps = [MeetingCrypto.Wrap(content, owner, MeetingKeyring.Owner)] });
             published = true;
             var tracks = Enum.GetValues<Channel>().Where(c => manifest.Files.Any(f =>
                 f.Name == $"audio-{c.ToString().ToLowerInvariant()}.wav.enc" || f.Name == $"audio-{c.ToString().ToLowerInvariant()}.chunks.enc")).ToArray();

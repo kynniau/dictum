@@ -203,7 +203,7 @@ begin
     RemoveUserData := False;
     if not UninstallSilent() and (DirExists(ExpandConstant('{localappdata}\Dictum')) or
       DirExists(ExpandConstant('{userappdata}\Dictum')) or FileExists(ExpandConstant('{app}\.env'))) then
-      RemoveUserData := MsgBox('Also delete Dictum''s models, logs, calibration recordings, settings, dictionary, ' +
+      RemoveUserData := MsgBox('Also delete Dictum''s saved meetings, models, logs, calibration recordings, settings, dictionary, ' +
         'corrections and API keys (.env)?' + #13#10#13#10 + UserDataFolders() + #13#10#13#10 +
         'Choose No to keep them for a later install. Folders you chose yourself in Settings are not touched.',
         mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;

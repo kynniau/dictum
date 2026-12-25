@@ -607,7 +607,7 @@ internal sealed class StoragePage : SettingsPage
         : "Models, logs, calibration recordings";
 
     internal static string RemoveEverythingText(string startupItems) =>
-        $"Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, {startupItems}, then the program itself. " +
+        $"Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, your saved meetings (in a folder you chose, only those it can open), {startupItems}, then the program itself. " +
         "Two warnings come first; the second needs DELETE typed.";
 
     internal static string FolderName(ModelFolderKind kind) => kind switch

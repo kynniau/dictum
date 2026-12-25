@@ -253,6 +253,9 @@ internal sealed class ScriptedDialogs : IShellDialogs
     /// <summary>Runs inside Tell, as a real modal's frame runs posted jobs while it is open (SecretVaultTests).</summary>
     public Action? OnTell { get; set; }
 
+    /// <summary>Runs while the typed confirmation is open: what the user does meanwhile in a window that stays usable (MeetingRemovalTests).</summary>
+    public Action? OnConfirm { get; set; }
+
     public void Tell(string title, string text)
     {
         Told.Add(text);
@@ -262,6 +265,7 @@ internal sealed class ScriptedDialogs : IShellDialogs
     public bool TypeToConfirm(string title, string text, string word)
     {
         Asked.Add((title, text));
+        OnConfirm?.Invoke();
         return ConfirmWord;
     }
 

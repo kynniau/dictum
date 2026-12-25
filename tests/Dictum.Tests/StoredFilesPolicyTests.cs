@@ -44,6 +44,10 @@ public sealed class StoredFilesPolicyTests
         // owner 08/11/2026: voiceprint.enc at 08:48, the folder at 12:07 (second edition of that line).
         ["voiceprint.enc"] = "voiceprint.enc",
         ["local/voice-enrolment-*"] = "voice-enrolment-…",
+        // Saved meetings and summary types, the folders' lines on site/privacy.html APPROVED by the owner 25/12/2026 14:21 AEDT.
+        ["meetings/saved meetings"] = "meetings",
+        ["summary-types/summary types"] = "meetings",
+        ["meeting-templates/built-in summary types"] = "meeting-templates",
     };
 
     /// <summary>The registry's stored items under a scratch profile that is never created: its own folders (removed once empty) aside.</summary>

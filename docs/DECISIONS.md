@@ -7025,3 +7025,57 @@ Pins (tests/Dictum.Tests/MeetingsHiddenWithoutCredentialStoreTests.cs): navigati
 Release note: the owner approved at 00:29 AEDT the first line of packaging/release-notes-mac.md, "**Dictum 1.6.0 for Mac is dictation only.** Meetings and Learn my voice are not in the Mac beta yet.", placed above the 23/10/2026 paragraph, which is unchanged; MacPackagingTests now pins two paragraphs in that order.
 
 Lens follow-up (same day): `SettingsWindow.ShowPage` now returns for a name that is not in the navigation, so a future `OpenSettings("Meetings")` on a platform without a store never builds the Meetings page; pinned by `ShowPage_by_name_never_builds_the_Meetings_page_without_a_store` (observed failing on the original condition).
+
+## "Remove Dictum completely" deletes saved meetings (25/12/2026, branch fix/remove-saved-meetings)
+
+Defect: the removal left saved meetings, the user's summary types and the Meetings entries in the credential store behind, while the Privacy Policy and Terms said everything Dictum has stored is deleted. The owner decided on 25/12/2026 to fix the app. How it works: docs/SPEC.md, "Saved meetings (amendment, 25/12/2026, owner decision)".
+
+Wording, all 22 lines APPROVED by the owner 25/12/2026 14:21 AEDT ("Approve all 22"): do not reword. Numbers and folders are examples; the words in bold in lines 13 to 22 are the additions. Pin: `MeetingRemovalTests.The_approved_removal_words_are_pinned`, with the older pins of the lines that gained words.
+
+**New messages in the app**
+
+The first warning now says what happens to meetings at the top, before the long list of files.
+
+1. What goes: "This deletes 3 saved meetings in [folder] ([size]), with their audio, video, transcripts and summaries."
+2. What stays in a folder you chose: "2 other items in [folder] will be left there: Dictum cannot confirm they are your meetings."
+3. Meetings it cannot read at that moment: "2 meetings in [folder] cannot be read just now, so they will be left there. If they are yours, choose Cancel, make sure that folder has finished syncing, then try again."
+4. Folder not connected: "The meetings folder [folder] cannot be opened now, so nothing in it is deleted. To delete the meetings in it too, choose Cancel and connect that folder first."
+5. The key: "Dictum's key for your meetings is deleted too. Any of your meetings that are not deleted here, in any folder, can never be opened again."
+
+Messages that stop the removal:
+
+6. A meeting is being recorded or imported: "Dictum is working on a meeting. Stop the recording or wait for it to finish, then choose Remove Dictum completely again."
+7. The key cannot be read: "Dictum cannot read its key for your meetings just now, so it cannot tell which meetings are yours, and nothing was deleted. Try again in a moment."
+8. Settings cannot be read: "Dictum cannot read settings.json, so it cannot tell where your meetings are saved, and nothing was deleted. Correct that file, then try again. If you delete it instead, Dictum will not know about a meetings folder you chose. Removing Dictum then leaves those meetings there, and they can never be opened again."
+9. Something changed while you decided: "Your meetings or summary types changed, or their folder was disconnected, while you were deciding, so nothing was deleted. Choose Remove Dictum completely again to see the new list."
+
+In the "Done, except:" list at the end:
+
+10. "[meeting folder]: some of this meeting could not be deleted"
+11. "[meetings folder]: this folder was disconnected before all its meetings were deleted; those left can no longer be opened"
+12. "the meetings entries stored in [the system's credential store]"
+
+**Words added to sentences approved before (additions in bold)**
+
+13. Last warning: "There is no undo: your models, recordings, **saved meetings,** settings, dictionary, corrections, snippets and keys are deleted for good. Type DELETE to confirm."
+14. Settings > Storage: "Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, **your saved meetings (in a folder you chose, only those it can open),** ..."
+15. Windows uninstaller question: "Also delete Dictum's **saved meetings,** models, logs, calibration recordings, settings, dictionary, ..."
+16. Uninstall script question: "Also delete **saved meetings,** models, logs, settings, secrets, ..."
+17. Help, Windows, and the same answer on the website: "It deletes its models, recordings, **saved meetings (in a folder you chose, only those it can open),** logs, settings, dictionary, corrections, snippets and saved keys, its Start menu shortcut ..."
+
+**Privacy Policy (legal text)**
+
+18. Section 3, Windows settings folder, new line: "`meetings` and `meeting-templates`: the summary types you made or changed, if any."
+19. Section 3, Windows data folder, new line: "`meetings`: your saved meetings and a list of them, unless you chose another folder. Meeting content is encrypted. Titles, dates, lengths, markers and your agreement note are not."
+20. Section 10: "That deletes everything Dictum has stored: models, recordings, **saved meetings,** logs, settings, ..."
+21. Section 10, new sentence after "the API keys you added in Dictum": "**In a meetings folder you chose, it deletes only the meetings Dictum can open. It also deletes the key to your meetings, so any that are left, in any folder, can never be opened again.**"
+22. Section 10, by hand on Windows: "... and any models **or meetings** folder you chose yourself."
+
+Left out on purpose: the Mac help answer and the Mac line in the Privacy Policy. Meetings is not available on the Mac yet, so those change when it is.
+
+Website help, "If I uninstall Dictum the usual Windows way, what does it leave behind?", two sentences APPROVED by the owner 25/12/2026 14:46 AEDT: do not reword:
+
+- "Direct download: uninstalling from Windows Settings > Apps asks whether to delete your saved meetings, models, settings and recordings too."
+- "A model or meetings folder you chose yourself stays after either kind of uninstall, from the Microsoft Store or the direct download."
+
+Known limit: meetings in a folder chosen earlier and since changed are not found; the warning about the key covers them.

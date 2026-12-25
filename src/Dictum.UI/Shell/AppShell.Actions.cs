@@ -202,9 +202,8 @@ public sealed partial class AppShell
             Dialogs.Tell("Remove Dictum completely", ModelCoordinator.MovingRefusal);
             return false;
         }
-        // Packaged, the migration only copied: Dictate's folders are the user's, not this package's, and are never listed or deleted.
-        var plan = RemovalPlan.Build(Paths, _settings, RemovalScope.Everything, Platform.Removal.PlatformLocations(),
-            Platform.Package.IsPackaged ? null : Platform.LegacyFolders());
+        if (MeetingInProgress()) return false;
+        if (PlanFullRemoval() is not var (plan, hasMeetingsKey)) return false;
         var list = new StringBuilder();
         foreach (var item in plan.Items)
         {
@@ -213,13 +212,15 @@ public sealed partial class AppShell
             list.Append('\n');
         }
         var packaged = Platform.Package.IsPackaged;
-        var first = $"This deletes everything Dictum has put on this PC:\n\n{list}\nTotal: {ModelCatalog.FormatSize(plan.TotalBytes)}.\n\n" +
+        var first = MeetingsRemovalNote(plan.MeetingFolders, hasMeetingsKey) +
+                    $"This deletes everything Dictum has put on this PC:\n\n{list}\nTotal: {ModelCatalog.FormatSize(plan.TotalBytes)}.\n\n" +
                     (packaged ? "Windows then opens Settings > Apps, where you uninstall Dictum itself."
                         : Platform.Removal.ProgramFolderProblem() is { } problem ? $"Dictum then quits. The program itself is not removed: {problem}"
                         : "Dictum then quits. The program's files listed above are removed after it has closed, and its folder too if nothing else is left in it.");
         if (Dialogs.Ask("Remove Dictum completely", first, new DialogChoice("Continue", IsDanger: true), new DialogChoice("Cancel", IsDefault: true)) != 0) return false;
-        if (!Dialogs.TypeToConfirm("Remove Dictum completely", "There is no undo: your models, recordings, settings, dictionary, corrections, snippets and keys are deleted for good. Type DELETE to confirm.", "DELETE"))
+        if (!Dialogs.TypeToConfirm("Remove Dictum completely", "There is no undo: your models, recordings, saved meetings, settings, dictionary, corrections, snippets and keys are deleted for good. Type DELETE to confirm.", "DELETE")) // "saved meetings" APPROVED by the owner 25/12/2026 14:21 AEDT: do not reword.
             return false;
+        if (!MeetingsStillAsListed(plan)) return false; // its window stays usable while the questions are open
 
         _log.Info("Remove Dictum completely: confirmed twice; deleting.");
         Models.CancelDownload(DownloadCancelReason.Remove);
@@ -241,9 +242,20 @@ public sealed partial class AppShell
             keysProblem = $"the API keys stored in {Vault.StoreName ?? "the credential store"} ({ex.Message})"; // PROPOSED 30/10/2026 (approve-api-keys.md row 8)
         }
         var result = plan.Execute();
+        // After the meetings: stopped half way, a second try still needs the key to tell which are this account's.
+        string? meetingsProblem = null;
+        try
+        {
+            Dictum.Meetings.MeetingsHost.RemoveCredentials(Platform.Credentials);
+        }
+        catch (Dictum.Platform.CredentialStoreException ex)
+        {
+            meetingsProblem = $"{Views.Meetings.MeetingsText.APPROVED_RemovalEntries(Vault.StoreName ?? "the credential store")} ({ex.Message})";
+        }
         _offlineOnlyThisSession = false; // nothing is kept: the quit must not write settings.json again (SaveSessionChoices)
         var problems = result.Failures.Concat(Platform.Removal.RemoveShortcutAndStartup()).ToList();
         if (keysProblem is not null) problems.Add(keysProblem);
+        if (meetingsProblem is not null) problems.Add(meetingsProblem);
         if (packaged) Platform.Removal.OpenUninstallSettings();
         else if (!Platform.Removal.ScheduleProgramFolderRemoval(Paths.ExeDir, out var reason)) problems.Add(reason ?? "the program folder was not removed");
         if (problems.Count > 0) Dialogs.Tell("Remove Dictum completely", "Done, except:\n\n" + string.Join("\n", problems.Select(p => "• " + p)));

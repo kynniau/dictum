@@ -1,3 +1,5 @@
+using Dictum.Meetings.Store;
+using Dictum.Meetings.Summaries;
 using Dictum.Platform;
 using Dictum.Settings;
 using Dictum.Transcribe;
@@ -37,9 +39,15 @@ public sealed record RemovalResult(long FreedBytes, IReadOnlyList<string> Failur
 /// </summary>
 public sealed class RemovalPlan
 {
-    private RemovalPlan(IReadOnlyList<RemovalItem> items) => Items = items;
+    internal const string FolderNotEmpty = "some of this meeting could not be deleted"; // APPROVED by the owner 25/12/2026 14:21 AEDT: do not reword.
+    internal const string FolderGone = "this folder was disconnected before all its meetings were deleted; those left can no longer be opened"; // APPROVED by the owner 25/12/2026 14:21 AEDT: do not reword.
+
+    private RemovalPlan(IReadOnlyList<RemovalItem> items, IReadOnlyList<MeetingFolder> meetingFolders) => (Items, MeetingFolders) = (items, meetingFolders);
 
     public IReadOnlyList<RemovalItem> Items { get; }
+
+    /// <summary>Each folder looked in for saved meetings and what was found; their files are in <see cref="Items"/> like any other.</summary>
+    public IReadOnlyList<MeetingFolder> MeetingFolders { get; }
 
     public long TotalBytes => Items.Sum(i => i.Bytes);
 
@@ -56,11 +64,13 @@ public sealed class RemovalPlan
 
     /// <param name="platform">The platform's own items (shortcut, startup entry, program files and folder); only "Everything" uses them.</param>
     /// <param name="legacy">The earlier build's folders: "Everything" deletes whatever the migration left in them (SPEC §21).</param>
+    /// <param name="meetings">The chosen meetings folder and the key that tells this account's meetings in it; only "Everything" uses it.</param>
     public static RemovalPlan Build(AppPaths paths, AppSettings settings, RemovalScope scope, IReadOnlyList<OwnedLocation>? platform = null,
-        LegacyFolders? legacy = null)
+        LegacyFolders? legacy = null, MeetingsToRemove? meetings = null)
     {
         var categories = CategoriesFor(scope).ToHashSet();
         var items = new List<RemovalItem>();
+        var meetingFolders = new List<MeetingFolder>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Add(RemovalItem item)
         {
@@ -70,6 +80,8 @@ public sealed class RemovalPlan
         {
             if (location.Category == DataCategory.AppFolder)
             {
+                // Inside a linked folder of the settings folder it is not Dictum's, even when empty.
+                if (location.Path == SummaryTemplates.CustomFolder(paths.ConfigDir) && PathRegistry.LeadsElsewhere(Path.GetDirectoryName(location.Path)!, paths.ConfigDir)) continue;
                 if (scope == RemovalScope.Everything && Directory.Exists(location.Path)) Add(new RemovalItem(location.Path, 0, location.Category, true));
                 continue;
             }
@@ -78,24 +90,38 @@ public sealed class RemovalPlan
                 if (File.Exists(location.Path)) Add(new RemovalItem(location.Path, new FileInfo(location.Path).Length, location.Category, false));
                 continue;
             }
-            if (!Directory.Exists(location.Path)) continue;
+            if (!Directory.Exists(location.Path))
+            {
+                // A link to a drive that is not connected: the meetings behind it are not deleted, which the warning must say.
+                if (location.Pattern == MeetingRemoval.Pattern && new DirectoryInfo(location.Path).LinkTarget is not null)
+                    meetingFolders.Add(new MeetingFolder(location.Path, 0, 0, Unreachable: true));
+                continue;
+            }
+            if (location.Pattern == MeetingRemoval.Pattern)
+            {
+                meetingFolders.Add(AddMeetings(location.Path, PathRegistry.LeadsElsewhere(location.Path, paths.LocalDir), meetings?.OwnerKey, Add));
+                continue;
+            }
+            // Dictum never saves or reads a summary type through a link (SummaryTemplates.CustomPath, LoadOne), so files behind one are not its own.
+            if (location.Pattern is SummaryTemplates.CustomPattern or SummaryTemplates.OverridesPattern && PathRegistry.LeadsElsewhere(location.Path, paths.ConfigDir)) continue;
             if (location.Pattern == Meetings.Voice.VoiceEnrolment.TemporaryPattern)
             {
                 // Folders, not files: each leftover recording folder with everything in it (links removed as links, never followed).
-                foreach (var folder in new DirectoryInfo(location.Path).EnumerateDirectories(location.Pattern))
-                {
-                    if (folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) { Add(new RemovalItem(folder.FullName, 0, location.Category, true, IsLink: true)); continue; }
-                    Walk(folder, Add, location.Category);
-                    Add(new RemovalItem(folder.FullName, 0, location.Category, true));
-                }
+                foreach (var folder in new DirectoryInfo(location.Path).EnumerateDirectories(location.Pattern)) AddTree(folder, Add, location.Category);
                 continue;
             }
             foreach (var file in new DirectoryInfo(location.Path).EnumerateFiles().Where(f => Matches(location.Pattern, f.Name)))
             {
                 // The backstop (lens, 17/10/2026): a model file that is in the bundled folder under another name is never listed.
                 if (location.Category is DataCategory.Models or DataCategory.SharedModels && paths.IsBundled(file.FullName)) continue;
-                Add(new RemovalItem(file.FullName, file.Length, location.Category, false));
+                var link = PathRegistry.IsLink(file);
+                Add(new RemovalItem(file.FullName, link ? 0 : file.Length, location.Category, false, link));
             }
+        }
+        if (scope == RemovalScope.Everything && meetings?.ChosenFolder is { } chosen
+            && !PathRegistry.SamePath(PathRegistry.FinalPath(chosen), PathRegistry.FinalPath(paths.DefaultMeetingsDir)))
+        {
+            meetingFolders.Add(AddMeetings(chosen, shared: true, meetings.OwnerKey, Add));
         }
         if (scope == RemovalScope.Everything && platform is not null)
         {
@@ -109,18 +135,45 @@ public sealed class RemovalPlan
             // junction to another drive had that drive's file listed and deleted).
             foreach (var root in new[] { legacy.ConfigDir, legacy.LocalDir }.Where(Directory.Exists))
             {
-                var dir = new DirectoryInfo(root);
-                if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                {
-                    Add(new RemovalItem(dir.FullName, 0, DataCategory.EarlierBuild, true, IsLink: true));
-                    continue;
-                }
-                Walk(dir, Add, DataCategory.EarlierBuild);
-                Add(new RemovalItem(dir.FullName, 0, DataCategory.EarlierBuild, true));
+                AddTree(new DirectoryInfo(root), Add, DataCategory.EarlierBuild);
             }
         }
-        // Files before the folders that hold them; an app folder after the folders inside it.
-        return new RemovalPlan([.. items.OrderBy(i => i.IsFolder).ThenByDescending(i => i.Path.Length)]);
+        // Meetings first: stopped half way, a second try still has settings.json, which says where they are. Then files before the
+        // folders that hold them; an app folder after the folders inside it. Longest first also leaves each meta.json, which proves
+        // whose the meeting is, until the rest of that meeting has gone.
+        return new RemovalPlan([.. items.OrderBy(i => i.Category != DataCategory.Meetings).ThenBy(i => i.IsFolder).ThenByDescending(i => i.Path.Length)], meetingFolders);
+    }
+
+    /// <summary>Lists the meetings <see cref="MeetingRemoval.Find"/> picks out of one folder; all of them or, when it cannot be read, none.</summary>
+    private static MeetingFolder AddMeetings(string folder, bool shared, byte[]? ownerKey, Action<RemovalItem> add)
+    {
+        try
+        {
+            var items = new List<RemovalItem>();
+            var (folders, meetings, leftAlone, unreadable) = MeetingRemoval.Find(folder, shared, ownerKey);
+            foreach (var meeting in folders) AddTree(meeting, items.Add, DataCategory.Meetings);
+            // Saving a meeting writes index.json, so beside one it is Dictum's; in a shared folder without one it may be the user's own file.
+            if (!shared || meetings > 0)
+                foreach (var index in MeetingRemoval.IndexFiles(folder))
+                {
+                    var link = PathRegistry.IsLink(index);
+                    items.Add(new RemovalItem(index.FullName, link ? 0 : index.Length, DataCategory.Meetings, false, link));
+                }
+            items.ForEach(add);
+            return new MeetingFolder(folder, meetings, items.Sum(i => i.Bytes), leftAlone, unreadable);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new MeetingFolder(folder, 0, 0, Unreachable: true);
+        }
+    }
+
+    /// <summary>A folder and everything in it; one that is a junction or symbolic link is listed as the link alone.</summary>
+    private static void AddTree(DirectoryInfo folder, Action<RemovalItem> add, DataCategory category)
+    {
+        var link = PathRegistry.IsLink(folder);
+        if (!link) Walk(folder, add, category);
+        add(new RemovalItem(folder.FullName, 0, category, true, link));
     }
 
     /// <summary>Every file and folder under <paramref name="dir"/>, without entering any junction or symbolic link (those are listed as links).</summary>
@@ -128,7 +181,7 @@ public sealed class RemovalPlan
     {
         foreach (var entry in dir.EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = false, AttributesToSkip = 0, IgnoreInaccessible = true }))
         {
-            var link = entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+            var link = PathRegistry.IsLink(entry);
             if (entry is DirectoryInfo sub)
             {
                 if (!link) Walk(sub, add, category);
@@ -150,6 +203,8 @@ public sealed class RemovalPlan
         ModelFiles.Pattern => ModelFiles.IsModelFile(name) || string.Equals(name.EndsWith(".part", StringComparison.OrdinalIgnoreCase) ? name[..^5] : name, SileroVoiceGate.FileName, StringComparison.OrdinalIgnoreCase)
             || Meetings.Speakers.SpeakerModels.FindByFile(name.EndsWith(".part", StringComparison.OrdinalIgnoreCase) ? name[..^5] : name) is not null,
         "*.log" => name.EndsWith(".log", StringComparison.OrdinalIgnoreCase),
+        SummaryTemplates.CustomPattern => SummaryTemplates.IsCustomFile(name),
+        SummaryTemplates.OverridesPattern => SummaryTemplates.IsOverrideFile(name),
         "clip-*" => name.StartsWith("clip-", StringComparison.OrdinalIgnoreCase),
         _ => string.Equals(pattern, name, StringComparison.OrdinalIgnoreCase),
     };
@@ -175,10 +230,22 @@ public sealed class RemovalPlan
                 }
                 if (item.IsFolder)
                 {
-                    if (Directory.Exists(item.Path) && !Directory.EnumerateFileSystemEntries(item.Path).Any()) Directory.Delete(item.Path);
+                    if (!Directory.Exists(item.Path)) continue;
+                    if (!Directory.EnumerateFileSystemEntries(item.Path).Any()) Directory.Delete(item.Path);
+                    else if (item.Category == DataCategory.Meetings) failures.Add($"{item.Path}: {FolderNotEmpty}"); // part of a meeting is left: never silent
                     continue;
                 }
-                if (!File.Exists(item.Path)) continue;
+                if (!File.Exists(item.Path))
+                {
+                    if (item.Category == DataCategory.Meetings && MeetingFolders.Where(f => PathRegistry.IsInside(item.Path, f.Path)).MaxBy(f => f.Path.Length) is { } folder
+                        && !Directory.Exists(folder.Path) && !failures.Contains($"{folder.Path}: {FolderGone}")) failures.Add($"{folder.Path}: {FolderGone}");
+                    continue;
+                }
+                if (item.Category == DataCategory.Meetings)
+                {
+                    ClearReadOnly(item.Path);
+                    MeetingRemoval.ScrubPlain(item.Path);
+                }
                 File.Delete(item.Path);
                 freed += item.Bytes;
             }
@@ -188,5 +255,20 @@ public sealed class RemovalPlan
             }
         }
         return new RemovalResult(freed, failures);
+    }
+
+    /// <summary>
+    /// A read-only file can be neither zero-filled nor, on Windows, deleted. When the system refuses the change, the steps after it say so.
+    /// A link put there since the list was made is left as it is: the change would reach the file it points to.
+    /// </summary>
+    private static void ClearReadOnly(string path)
+    {
+        try
+        {
+            if (new FileInfo(path) is { IsReadOnly: true } file && !PathRegistry.IsLink(file)) file.IsReadOnly = false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 }

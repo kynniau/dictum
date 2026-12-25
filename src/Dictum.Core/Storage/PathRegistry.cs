@@ -1,3 +1,4 @@
+using Dictum.Meetings.Summaries;
 using Dictum.Settings;
 
 namespace Dictum.Storage;
@@ -51,6 +52,12 @@ public enum DataCategory
     /// print" on the Your voice card is the print's own deletion.
     /// </summary>
     VoicePrint,
+
+    /// <summary>
+    /// Saved meetings and the summary types the user made: only "Remove Dictum completely" deletes them (owner decision, 25/12/2026).
+    /// "Delete all app data" does not name them, so it leaves them.
+    /// </summary>
+    Meetings,
 }
 
 /// <summary>One place Dictum writes: a file, a set of files in a folder (by pattern), a folder, or a platform item.</summary>
@@ -99,6 +106,10 @@ public static class PathRegistry
             // left behind goes with the print. A folder pattern: RemovalPlan lists each matching folder and everything in it.
             new(paths.LocalDir, DataCategory.VoicePrint, Meetings.Voice.VoiceText.APPROVED_CardTitle, Meetings.Voice.VoiceEnrolment.TemporaryPattern),
         };
+        // The meetings in Dictum's own folder. A chosen meetings folder is not in AppSettings: RemovalPlan takes it as MeetingsToRemove.
+        list.Add(new(paths.DefaultMeetingsDir, DataCategory.Meetings, "saved meetings", Meetings.Store.MeetingRemoval.Pattern));
+        list.Add(new(SummaryTemplates.CustomFolder(paths.ConfigDir), DataCategory.Meetings, "your meeting summary types", SummaryTemplates.CustomPattern));
+        list.Add(new(SummaryTemplates.OverridesFolder(paths.ConfigDir), DataCategory.Meetings, "your versions of the built-in summary types", SummaryTemplates.OverridesPattern));
         foreach (var dir in ModelFolders(paths, settings))
         {
             var shared = !SamePath(dir, paths.DefaultModelsDir) && !paths.InProfile(dir);
@@ -107,6 +118,10 @@ public static class PathRegistry
         list.Add(new(paths.DefaultModelsDir, DataCategory.AppFolder, "models folder"));
         list.Add(new(paths.CalibrationDir, DataCategory.AppFolder, "calibration folder"));
         list.Add(new(paths.LogsDir, DataCategory.AppFolder, "logs folder"));
+        list.Add(new(paths.DefaultMeetingsDir, DataCategory.AppFolder, "meetings folder"));
+        list.Add(new(SummaryTemplates.CustomFolder(paths.ConfigDir), DataCategory.AppFolder, "summary types folder"));
+        list.Add(new(Path.GetDirectoryName(SummaryTemplates.CustomFolder(paths.ConfigDir))!, DataCategory.AppFolder, "meetings settings folder"));
+        list.Add(new(SummaryTemplates.OverridesFolder(paths.ConfigDir), DataCategory.AppFolder, "built-in summary types folder"));
         list.Add(new(paths.LocalDir, DataCategory.AppFolder, "local data folder"));
         list.Add(new(paths.ConfigDir, DataCategory.AppFolder, "settings folder"));
         return list;
@@ -123,6 +138,21 @@ public static class PathRegistry
         var configured = paths.ModelsDir(settings);
         if (!SamePath(configured, paths.DefaultModelsDir)) yield return configured;
     }
+
+    /// <summary>
+    /// True for a symbolic link or junction, which a deletion removes as a link. Another reparse point, such as a file or folder that
+    /// OneDrive keeps online, is not one. One that cannot be read counts as a link, so nothing behind it is touched.
+    /// </summary>
+    internal static bool IsLink(FileSystemInfo entry)
+    {
+        if (!entry.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+        try { return entry.ResolveLinkTarget(returnFinalTarget: false) is not null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
+    /// <summary>True when <paramref name="path"/>, a folder inside Dictum's own <paramref name="root"/>, is really somewhere else through a link below the root.</summary>
+    internal static bool LeadsElsewhere(string path, string root) =>
+        !SamePath(FinalPath(path), Path.Combine(FinalPath(root), Path.GetRelativePath(root, path)));
 
     public static bool SamePath(string a, string b) =>
         string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);

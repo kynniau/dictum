@@ -112,7 +112,7 @@ public class PackagingTests
             waitForProcessId: 1234);
         Assert.Equal("the Start menu shortcut and the launch-at-login entry", steps.StartupItemsPhrase);
         // The Storage page's "Remove everything" sentence on Windows, byte for byte as before IRemovalSteps.StartupItemsPhrase existed.
-        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, the Start menu shortcut and the " +
+        Assert.Equal("Deletes every model, recording, log, setting, your dictionary, corrections and .env keys, your saved meetings (in a folder you chose, only those it can open), the Start menu shortcut and the " +
             "launch-at-login entry, then the program itself. Two warnings come first; the second needs DELETE typed.",
             Dictum.UI.Views.Settings.StoragePage.RemoveEverythingText(steps.StartupItemsPhrase));
         var start = steps.RemovalStart(install);

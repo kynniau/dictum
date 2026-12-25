@@ -41,6 +41,9 @@ internal sealed partial class MeetingsWindow : Window
     private bool _shuttingDown, _ending, _transcriptionFailed;
     private bool _exitPending;
     internal event Action? ShutdownReady;
+
+    /// <summary>A recording, an import or other work on a meeting is under way, so its files are in use.</summary>
+    internal bool Busy => _recording is not null || _busy || _activeImport is { IsCompleted: false };
     private Button? _pauseButton;
     private TextBlock? _captureState;
     private TextBlock? _elapsed;
@@ -82,7 +85,7 @@ internal sealed partial class MeetingsWindow : Window
         };
         Closing += (_, e) =>
         {
-            if (!_shuttingDown && (_recording is not null || _busy || _activeImport is { IsCompleted: false })) { e.Cancel = true; Say(PROPOSED_CloseRecording); }
+            if (!_shuttingDown && Busy) { e.Cancel = true; Say(PROPOSED_CloseRecording); }
         };
         Closed += (_, _) => { _timer.Stop(); _source?.Dispose(); (_pendingLoopback as IDisposable)?.Dispose(); _lifetime.Cancel(); _lifetime.Dispose(); };
         ShowList();
