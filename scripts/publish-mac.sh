@@ -128,6 +128,9 @@ fi
 # their signature in extended attributes, which ditto carries); the main executable goes last.
 signed=0
 while IFS= read -r -d '' f; do
+  # The libraries arrive with their makers' signatures. Taken off first, so only ours is ever looked at: on GitHub's macOS 15.8.3
+  # (24/12/2026) replacing Microsoft's on libclrgc.dylib failed with "timestamps differ by 182 seconds - check your system clock".
+  case "$f" in *.dylib) codesign --remove-signature "$f" || { echo "codesign could not remove the old signature of $f" >&2; exit 1; } ;; esac
   codesign "${sign_args[@]}" "$f" 2>&1 | { grep -v "replacing existing signature" || true; }
   [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "codesign failed on $f" >&2; exit 1; }
   signed=$((signed + 1))
