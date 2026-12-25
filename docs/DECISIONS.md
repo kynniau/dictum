@@ -6988,6 +6988,116 @@ Names (merge lens on 91baf0e): one rule, MeetingSpeakers.IsValidName, used on sa
 
 Not yet measured on real speech: `Dictum.exe --speaker-check <folder>` prints DER (10 ms frames, 0.25 s collar, overlap scored) and EER for the owner's own recordings, with turns from the meetings pause segmenter (FileSource, as imports are cut; the voice gate and whisper are not applied, so silent stretches inside a part count); the numbers belong here when he runs it. Smoke runs on synthetic Windows TTS voices only (not a quality measure), at threshold 0.5: a file of six turns 0.5 s apart from the earlier smoke run DER 13.31 %, 3 voices found for 2; a new 13-utterance file with 1.2 s pauses DER 19.50 % (confusion 0.7 s; false alarm 8.5 s, the pauses inside each segment) and the same utterances 0.3 s apart DER 30.93 % (confusion 14.6 s, the one-speaker-per-segment ceiling).
 
+### API keys and the Meetings owner key in the macOS keychain, behind a team-identity gate (08/11/2026, branch mac/keychain-store)
+
+- **Finding (plan, mac-16 lane; orchestrator rulings 08/11/2026 13:35 and 13:40 AEDT):** `MacPlatform.Credentials` was
+  `NoCredentialStore`, so the Mac build could not hold API keys in a system store and Meetings stayed locked
+  (`MeetingKeyring` throws `MeetingsLockedException` when the store is unavailable). Design D2: the owner key is created
+  silently, and Dictum never shows a keychain prompt, dev builds included.
+- **API, verified 08/11/2026 from the installed macOS SDK headers** (macOS 27.2 build 26B123, Xcode 27.2 build 27B52,
+  `$(xcrun --show-sdk-path)/System/Library/Frameworks/Security.framework/Headers`): `SecItemCopyMatching(query, CFTypeRef *
+  CF_RETURNS_RETAINED result)` SecItem.h:1178; `SecItemAdd` :1227; `SecItemUpdate` :1246; `SecItemDelete` :1277 (deletes every
+  match); keys kSecClass :53, kSecClassGenericPassword :70, kSecAttrSynchronizable :456, kSecAttrLabel :472, kSecAttrAccount
+  :478, kSecAttrService :480, kSecMatchLimit/One/All :926/:928/:930, kSecReturnData :964, kSecReturnAttributes :966,
+  kSecValueData :991. kSecAttrAccessible "is currently not supported for macOS keychain items, unless the
+  kSecAttrSynchronizable attribute is also present" (:185-186); synchronizable absent or false means "no synchronizable items
+  will be added or returned" (:223-224); kSecUseNoAuthenticationUI "on macOS ... only applies to items stored in the Data
+  Protection keychain. Legacy keychain items will still activate UI if needed" (:1019-1020); kSecUseAuthenticationUISkip:
+  items needing UI "will be silently skipped" (:1072-1074). SecBase.h: `SecCopyErrorMessageString` :251; errSecSuccess 0
+  :326, errSecDuplicateItem -25299 :352, errSecItemNotFound -25300 :353, errSecInteractionNotAllowed -25308 :361,
+  errSecMissingEntitlement -34018 :341. SecCode.h: `SecCodeCopySelf(SecCSFlags, SecCodeRef * CF_RETURNS_RETAINED)` :63;
+  `SecCodeCopySigningInformation(SecStaticCodeRef, SecCSFlags, CFDictionaryRef * CF_RETURNS_RETAINED)` :528; unsigned code
+  succeeds with no kSecCodeInfoIdentifier (:341-343); kSecCSSigningInformation = 1 << 1 (:470), and for ad-hoc code "there are
+  no certificates" (:371-373); kSecCodeInfoTeamIdentifier is a "Signing" key (:512). CSCommon.h:253 kSecCSDefaultFlags = 0.
+- **Change:** `KeychainStore` (src/Dictum.Mac/Shell/KeychainStore.cs): one generic password per key in the login keychain,
+  service `Dictum/{VARIABLE}`, account `{id}`, label `Dictum/{VARIABLE}/{id}` (the Windows Credential Manager target name),
+  kSecAttrSynchronizable = false, value as UTF-8 bytes. No kSecAttrAccessible, no kSecUseDataProtectionKeychain, no
+  access-control keys and no kSecUseAuthenticationUI (Skip would make a refused owner-key read look like no key, and
+  MeetingKeyring would then mint and write a new key over the real one, making every meeting unreadable). Write is Add,
+  then Update on errSecDuplicateItem, and one more Add if that Update finds the item gone (deleted in between); every SecItem status goes through one pure classifier (`KeychainStore.Classify`: errSecSuccess, errSecItemNotFound, or
+  refused) used by Read, Delete, List and the availability probe; Read returns null only for errSecItemNotFound and throws
+  `CredentialStoreException` (carrying the status) for anything else; any unexpected status is logged by name (never a value, label or id) and marks the store unavailable
+  for the rest of the process. List queries attributes only, one query per `SecretStore.KeyNames` variable, and keeps
+  `StoredKeyId.IsValid` ids, so the owner key is never listed. Available is a once-per-process attribute-only lookup of an
+  item Dictum never writes. Key bytes go through a mutable CFData zeroed after the call; the CFData Security returns on a
+  read is immutable and is released unzeroed (marked `// simplification:`). Name is `PROPOSED_Name` "macOS Keychain" (owner
+  wording pending), shown only where Windows shows "Windows Credential Manager". README Credentials row rewritten; the scheme
+  supersedes the K-Mac plan's service `au.kynni.dictum`, account `{VARIABLE}/{id}`, so both platforms share one naming.
+- **Team-identity gate (D2), pinned to Dictum's own team:** `MacPlatform` decides at construction
+  (`CodeSignature.TeamIdentifier`, then the pure `CodeSignature.Decide`). Only a binary whose team identifier equals
+  `CodeSignature.DictumTeam` = `PX6W25UNPP` gets `KeychainStore` (verified 08/11/2026 about 14:45 AEDT by the Mac lane from
+  `security find-identity -v -p codesigning` on Kyle's Mac, run outside the Bash sandbox: "Developer ID Application: Kynni Pty Ltd (PX6W25UNPP)"). An ad-hoc or
+  unsigned build gets `NoCredentialStore` and logs once "Keychain store off: this build is not signed with a team identity";
+  a build signed by another team logs "Keychain store off: this build is not signed with Dictum's team identity (team X
+  present)" (a team id is public). Why: a legacy keychain item trusts the code that
+  created it, and an ad-hoc signature changes with every build (recalled, not yet measured), so a rebuilt ad-hoc Dictum would
+  likely prompt at launch, and D2 has no dev carve-out. The signature is not validated before it is read (SecCode.h:345-348):
+  the gate is an on/off switch, not a security boundary; the keychain's own access control is. If measurement (b) shows a
+  rebuilt ad-hoc binary rereads with no dialog, the gate is dropped.
+- **Pins (22 tests in tests/Dictum.Tests/MacKeychainStoreTests.cs, counted 10/12/2026; 1 more in MacPlatformTests.cs):**
+  No native call, so they run on every OS: `MacKeychain_status_names_and_entry_names_match_the_headers_and_windows`;
+  `MacKeychain_only_item_not_found_means_no_entry_and_a_refusal_locks_the_store` (errSecItemNotFound is no entry;
+  errSecInteractionNotAllowed -25308, errSecAuthFailed -25293, errSecUserCanceled -128 and others are refusals; Read's step
+  throws for each with the code; after one refusal a fresh store is unavailable without probing and refuses writes);
+  `MacKeychain_store_is_on_only_for_dictums_own_team` (`Decide` for PX6W25UNPP, none, and another team). Over a fake
+  keychain (`FakeKeychainItems` behind `IKeychainItems`, see the review fixes below), nine more:
+  `MacKeychain_try_create_on_a_duplicate_returns_false_and_never_overwrites`,
+  `MacKeychain_try_create_refusal_throws_and_locks_the_store`,
+  `MacKeychain_write_adds_then_updates_a_duplicate_then_adds_again_if_it_vanished`,
+  `MacKeychain_write_refusal_names_the_call_that_failed_and_locks_the_store`,
+  `MacKeychain_read_is_null_only_for_not_found_and_a_refusal_is_never_no_key`,
+  `MacKeychain_delete_of_a_missing_item_is_false_not_a_failure_and_a_refusal_throws`,
+  `MacKeychain_list_skips_not_found_keeps_valid_ids_and_throws_on_a_refusal`,
+  `MacKeychain_one_refusal_is_logged_and_makes_writes_refuse_without_a_keychain_call`,
+  `MacKeychain_availability_probe_refusal_or_missing_framework_is_logged_and_unavailable`; each that handles a key also
+  asserts no key value appears in any log line or exception message. On a Mac, ungated:
+  `MacKeychain_signature_gate_agrees_with_codesign_and_decides_the_store` (compares the helper with `codesign -dv` of the
+  test host and checks MacPlatform's choice and log line). Real login keychain, gated DICTUM_UI_TESTS=1 on a Mac (scratch
+  service prefix `DictumTest-{guid}/`, every item deleted and List() asserted empty after each test), nine:
+  `MacKeychain_is_available_on_a_signed_in_Mac`, `MacKeychain_write_then_read_returns_the_same_value`,
+  `MacKeychain_write_twice_replaces_the_value`, `MacKeychain_try_create_writes_a_new_entry`,
+  `MacKeychain_try_create_leaves_an_existing_entry_unchanged`, `MacKeychain_delete_removes_and_reports`,
+  `MacKeychain_read_of_a_missing_item_is_null`, `MacKeychain_list_names_only_valid_dictum_entries`,
+  `MacKeychain_meeting_keyring_creates_then_rereads_the_owner_key`. MacPlatformTests.cs:
+  `The_app_hands_the_platform_its_file_log_so_the_keychain_decision_is_logged` (every OS). Fake-store contract sibling:
+  MeetingCryptoTests.cs:23 `No_credential_store_means_MeetingsLockedException_and_no_file_written`.
+- **Mutation check, classification (08/11/2026 14:23 AEDT):** Read's step changed to `status == Sec.Success` (any
+  non-success reads as no entry): `MacKeychain_only_item_not_found_means_no_entry_and_a_refusal_locks_the_store` failed with
+  "Assert.Throws() Failure: No exception was thrown / Expected: typeof(Dictum.Platform.CredentialStoreException)"; 11 total, 1
+  failed. Reverted: 11 passed (UI gate on). (The file then held 11 tests; the counts in this bullet and the next are as run then.)
+- **Mutation check, availability (08/11/2026 14:06 AEDT):** `Available => false` in KeychainStore: `MacKeychain_is_available_on_a_signed_in_Mac`
+  failed ("Assert.True() Failure"), `MacKeychain_meeting_keyring_creates_then_rereads_the_owner_key` failed with
+  MeetingsLockedException, and `MacKeychain_read_of_a_missing_item_is_null` failed; 9 total, 3 failed. Reverted: 9 passed.
+- **Review fixes (10/12/2026 10:45 AEDT, lens on f6eee0c):** (1) the app's log now receives the platform's lines:
+  `Program.Boot` resolves the paths without a platform (`MacPlatform.PathsFor`), opens the file log, then builds
+  `MacPlatform` with it; before this, Program.cs built `new MacPlatform()` with no log, so the "Keychain store off" line,
+  every KeychainStore refusal and the availability warning went to `NullLog` in the real app. (WindowsPlatform is still built
+  with no log in src/Dictum.Windows/Program.cs; out of this PR's scope, not changed.) (2) The SecItem calls moved behind an
+  internal seam, `IKeychainItems` (src/Dictum.Mac/Shell/KeychainItems.cs: `NativeKeychainItems`, the only native part,
+  builds each CF query, zeroes the mutable CFData and copies results out); `KeychainStore` keeps every status decision, so
+  each is pinned with a fake on every OS. No behaviour change intended: the same calls in the same order with the same
+  queries. (3) Same-team development certificates are in scope: `CodeSignature.Decide` matches the team identifier only, so
+  an Apple Development-signed build of team PX6W25UNPP also gets the store; how such a build interacts with items a
+  Developer ID build created is unverified until the owner's signed probe. The gate is unchanged.
+- **Mutation checks, review fixes (10/12/2026, MacKeychainStoreTests 22 total, 9 skipped by the gate, unless stated):** each
+  observed failing on the reverted behaviour, then restored. TryCreate on errSecDuplicateItem updating and returning true:
+  1 failed (`..._try_create_on_a_duplicate_returns_false_and_never_overwrites`, "Assert.False() Failure"). Read with
+  `status != Sec.Success` returning null: 2 failed ("Assert.Throws() Failure: No exception was thrown"). Write without the
+  Update on a duplicate: 2 failed. Write without the second Add: 1 failed. Delete throwing on errSecItemNotFound: 1 failed.
+  List skipping a refusal like not-found: 1 failed. `Refused` not setting the latch: 7 failed. `Refused` not logging: 4
+  failed. A key value written to the log: 4 failed ("Assert.DoesNotContain() Failure: Filter matched in collection"). A key
+  value appended to a refusal's exception message: 1 failed ("Sub-string found"). The probe treating a refusal as an
+  answer: 1 failed. Writes no longer refused after a refusal: 2 failed. `Program.Boot` building the platform with no log
+  (MacPlatformTests, 4 total): 1 failed.
+- **Not verified (separate probe, Kyle runs it in a foreground Terminal, Deny on every dialog):** (a) whether a write then
+  read by an ad-hoc-signed app bundle prompts; (b) whether a rebuilt, re-signed ad-hoc bundle (new CDHash) rereads and lists
+  without a dialog; (c) whether a Developer-ID-signed build reads an item an ad-hoc build created, and whether a re-signed
+  Developer ID update rereads its own items without a dialog; M4 whether the data-protection keychain works without an
+  access-group entitlement (expected errSecMissingEntitlement, recalled). Recalled and measured only by the probe: a locked login keychain may show an unlock dialog even for the attribute-only
+  availability lookup; and the legacy-ACL behaviour of a Developer-ID-signed bundle (that its own items reread with no dialog
+  across signed updates). Also not verified: Dictum.app itself (the tests ran
+  under the test host, not the app bundle), the Keychain Access display of the label, and a locked login keychain at start-up.
+
 ## Meetings owner key: add-only create across processes (08/11/2026 14:38 AEDT, branch feature/credential-trycreate)
 
 Defect (found by the Mac lane's Keychain lens, 08/11/2026): `MeetingKeyring.OwnerKey` read the owner key and, when there was none, minted one and stored it with `ICredentialStore.Write`, which is create-or-replace (Windows CredWrite). Its lock is per process. Two Dictum processes that both read no key both minted one, and the second Write replaced the first: every meeting sealed with the first key would be unreadable for ever. Under D2 (per-user key, export the only recovery) a lost owner key is total data loss. Which processes can race, from a grep of src on 08/11/2026: only the app builds a MeetingKeyring (AppShell.Meetings.cs and AppShell.Voice.cs); no command-line mode does (`--speaker-check` takes no credential store), and the app is single-instance per session (SingleInstance, `Local\Dictum.SingleInstance`). So the race reachable today is the same user's app in two Windows sessions at once, or a future second process that opens Meetings.
@@ -7025,3 +7135,15 @@ Pins (tests/Dictum.Tests/MeetingsHiddenWithoutCredentialStoreTests.cs): navigati
 Release note: the owner approved at 00:29 AEDT the first line of packaging/release-notes-mac.md, "**Dictum 1.6.0 for Mac is dictation only.** Meetings and Learn my voice are not in the Mac beta yet.", placed above the 23/10/2026 paragraph, which is unchanged; MacPackagingTests now pins two paragraphs in that order.
 
 Lens follow-up (same day): `SettingsWindow.ShowPage` now returns for a name that is not in the navigation, so a future `OpenSettings("Meetings")` on a platform without a store never builds the Meetings page; pinned by `ShowPage_by_name_never_builds_the_Meetings_page_without_a_store` (observed failing on the original condition).
+
+## Mac: Meetings and Learn my voice held back by the platform after the Keychain store (09/12/2026, branch mac/keychain-store)
+
+Decided by the owner on the evening of 09/12/2026 AEDT ("keep hidden", "quickest route"): ship Keychain API-key storage on the Mac now; Meetings and Learn my voice stay hidden on the Mac.
+
+Why: with PR 119 a Mac build signed by team PX6W25UNPP gets `KeychainStore`, so `Credentials.Available` is true and the gate recorded above (`AppShell.MeetingsAvailable` = `Vault.Available`) would have shown Meetings by itself. Three pieces Meetings needs were missing on the Mac: system-audio capture (`MacPlatform.CreateLoopbackCapture` returns null), a non-WAV import decoder (the Mac uses `WavOnlyDecoder`), and a FileVault drive-encryption check with Mac wording. Since main was merged into this branch (f6eee0c) the code for each is on main: `ProcessTapCapture` (src/Dictum.Mac/Audio/ProcessTapCapture.cs) and `ExtAudioFileDecoder` (src/Dictum.Mac/Audio/ExtAudioFileDecoder.cs), neither wired into `MacPlatform`; and the FileVault path of `DriveEncryptionCheck.Status` (src/Dictum.Core/Meetings/DriveEncryptionCheck.cs), which `MeetingsHost` already calls, with the Mac sentence in `PlatformWords.Mac`, but which no one sees on a Mac while Meetings is hidden.
+
+Gate: a new platform member `IPlatform.MeetingsReady` (Windows `true`, `MacPlatform` `false`, carrying a `// simplification:` comment) and `AppShell.MeetingsAvailable => Vault.Available && Platform.MeetingsReady`. Every surface already behind `MeetingsAvailable` follows unchanged (Settings navigation entry and `ShowPage`, the Learn my voice card, both flyout entries, `OpenMeetings`). No string was added or changed; Windows behaviour is unchanged. The test fake defaults to `true`.
+
+Return: `MacPlatform.MeetingsReady` turns true only when `MacPlatform.CreateLoopbackCapture` returns `ProcessTapCapture`, `MacPlatform.AudioDecoder` is `ExtAudioFileDecoder`, the Mac drive warning has been checked, and the owner has approved new Mac release-notes copy (corrected 10/12/2026: the earlier wording, "once ... have all landed", was met by the merge of main although nothing is wired).
+
+Pins: tests/Dictum.Tests/MeetingsHiddenWithoutCredentialStoreTests.cs (with a store available and `MeetingsReady` false: `MeetingsAvailable` false, no Meetings navigation entry and `ShowPage` builds no Meetings page, Learn my voice card and both flyout entries hidden, `OpenMeetings` opens no window; with `MeetingsReady` true: available); tests/Dictum.Tests/MacPlatformTests.cs (`MacPlatform.MeetingsReady` is false); tests/Dictum.Tests/PlatformTests.cs (`WindowsPlatform.MeetingsReady` is true, Windows-only test). Mutation observed: with `MeetingsAvailable` reverted to `Vault.Available`, four of the new tests failed (for example `Assert.DoesNotContain() Failure: Item found in collection` on the navigation) and all passed again once restored.
