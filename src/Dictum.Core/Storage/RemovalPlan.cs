@@ -241,7 +241,7 @@ public sealed class RemovalPlan
                 }
                 if (!File.Exists(item.Path))
                 {
-                    if (meetings is not null && !Directory.Exists(meetings.Path) && !failures.Contains($"{meetings.Path}: {FolderGone}")) failures.Add($"{meetings.Path}: {FolderGone}");
+                    if (meetings is not null && !failures.Contains($"{meetings.Path}: {FolderGone}") && IsGone(meetings.Path)) failures.Add($"{meetings.Path}: {FolderGone}");
                     continue;
                 }
                 if (item.Category == DataCategory.Meetings)
@@ -258,6 +258,21 @@ public sealed class RemovalPlan
             }
         }
         return new RemovalResult(freed, failures);
+    }
+
+    /// <summary>True when a folder can no longer be opened. Not Directory.Exists: on Windows that is true for a link whose target has gone (CI, 25/12/2026).</summary>
+    private static bool IsGone(string folder)
+    {
+        try
+        {
+            using var entries = Directory.EnumerateFileSystemEntries(folder).GetEnumerator();
+            entries.MoveNext();
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
     }
 
     /// <summary>

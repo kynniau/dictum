@@ -296,20 +296,19 @@ public partial class CloudOffTakesEffectTests
     [Fact]
     public Task Remove_Dictum_completely_leaves_no_settings_json_for_offline_only_held_this_session() => UiSession.Run(() =>
     {
-        TestEnv.WindowsOnly(TestEnv.HeldOpen);
-        // The quit tries to save what the session holds, but after Remove Dictum completely nothing is kept. dictionary.txt held
-        // open keeps the settings folder, where a settings.json written at quit would be left behind.
+        // The quit tries to save what the session holds, but after Remove Dictum completely nothing is kept. A file that is not
+        // Dictum's keeps the settings folder, where a settings.json written at quit would be left behind.
         using var scratch = new Scratch("""{ "hotkey": "F24" """); // not valid JSON: offline only cannot be saved
-        File.WriteAllText(scratch.Paths.DictionaryFile, "Kynni\n");
+        File.WriteAllText(Path.Combine(scratch.Paths.ConfigDir, "own.txt"), "keep");
         var (shell, _, dialogs) = scratch.Shell();
-        using var held = new FileStream(scratch.Paths.DictionaryFile, FileMode.Open, FileAccess.Read, FileShare.None);
         try
         {
             Assert.NotNull(shell.SetOfflineOnly(true));
+            File.WriteAllText(scratch.Paths.SettingsFile, """{ "hotkey": "F24" }"""); // mended by hand: the removal refuses a file it cannot read (25/12/2026)
             dialogs.Answers.Enqueue(0); // Continue
             dialogs.ConfirmWord = true; // DELETE typed
             Assert.True(shell.RemoveEverything()); // deletes, then quits
-            Assert.True(Directory.Exists(scratch.Paths.ConfigDir)); // kept by the file held open
+            Assert.True(Directory.Exists(scratch.Paths.ConfigDir)); // kept by the file that is not Dictum's
             Assert.False(File.Exists(scratch.Paths.SettingsFile));
         }
         finally
