@@ -117,6 +117,17 @@ public sealed class MacPackagingTests
         Assert.DoesNotContain(".p12", script);
     }
 
+    [Fact]
+    public void Script_takes_the_old_signature_off_each_library_before_signing_it()
+    {
+        // GitHub's macOS 15.8.3 (24/12/2026): replacing Microsoft's signature on libclrgc.dylib failed on that signature's own dates.
+        var script = File.ReadAllText(Repo("scripts", "publish-mac.sh"));
+        var loop = script[script.IndexOf("while IFS= read -r -d '' f; do", StringComparison.Ordinal)..];
+        loop = loop[..loop.IndexOf("\ndone", StringComparison.Ordinal)];
+        var remove = loop.IndexOf("*.dylib) codesign --remove-signature \"$f\"", StringComparison.Ordinal);
+        Assert.InRange(remove, 0, loop.IndexOf("codesign \"${sign_args[@]}\" \"$f\"", StringComparison.Ordinal));
+    }
+
     /// <summary>The library names the script's two "for n in ...; do required+=(runtimes/...)" loops require.</summary>
     private static HashSet<string> ScriptRequired(string folder)
     {
